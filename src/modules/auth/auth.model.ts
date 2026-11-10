@@ -68,7 +68,16 @@ const userSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ["user", "vendor", "admin", "super_admin"],
+      enum: [
+        "user",
+        "vendor",
+        "admin",
+        "super_admin",
+        "blog_author",
+        "blog_editor",
+        "seo_manager",
+        "employee",
+      ],
       default: "user",
     },
     isVendor: {

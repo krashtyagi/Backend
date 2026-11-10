@@ -65,23 +65,41 @@ export const invitationService = {
 
     try {
       const transporter = createEmailTransporter();
+      const roleLabel = assignedRole.replace("_", " ").toUpperCase();
       await transporter.sendMail({
-        from: `"Trivllo Platform" <${process.env.EMAIL_USER}>`,
+        from: `"Trivllo Editorial Team" <${process.env.EMAIL_USER}>`,
+        replyTo: process.env.EMAIL_USER,
         to: normalizedEmail,
-        subject: `You've been invited to write on Trivllo (${assignedRole.replace("_", " ").toUpperCase()})`,
+        subject: `Invitation to join Trivllo Editorial Team (${roleLabel})`,
+        text: `Welcome to the Trivllo Editorial Team!\n\nYou have been invited by ${
+          invitedBy.firstName || "Trivllo Admin"
+        } to join as a ${assignedRole.replace(
+          "_",
+          " "
+        )}.\n\nTo accept your invitation and activate your account, click the link below:\n${acceptUrl}\n\nThis link is valid for 7 days. If you did not request this, you can ignore this email.`,
         html: `
-          <div style="font-family: sans-serif; max-width: 580px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
-            <h2 style="color: #111827; margin-bottom: 8px;">Welcome to Trivllo Editorial Team</h2>
-            <p style="color: #4b5563; font-size: 15px; line-height: 1.6;">
-              You have been invited by <strong>${invitedBy.firstName || "Trivllo Admin"}</strong> to contribute as a <strong>${assignedRole.replace("_", " ")}</strong>.
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: auto; padding: 32px 24px; border: 1px solid #e5e7eb; border-radius: 12px; background-color: #ffffff;">
+            <div style="margin-bottom: 24px;">
+              <span style="background-color: #015e09; color: #ffffff; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Trivllo CMS</span>
+            </div>
+            <h2 style="color: #111827; margin: 0 0 12px; font-size: 22px; font-weight: 700;">Welcome to Trivllo Editorial Team</h2>
+            <p style="color: #4b5563; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
+              You have been invited by <strong>${invitedBy.firstName || "Trivllo Admin"}</strong> to contribute as a <strong>${assignedRole.replace("_", " ")}</strong> on the Trivllo Travel Platform.
             </p>
             <div style="margin: 28px 0;">
-              <a href="${acceptUrl}" style="background-color: #0284c7; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-block;">
+              <a href="${acceptUrl}" style="background-color: #015e09; color: #ffffff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px; display: inline-block;">
                 Accept Invitation & Activate Account
               </a>
             </div>
-            <p style="color: #9ca3af; font-size: 12px;">
-              This invitation link expires in 7 days. If you did not expect this invitation, you can safely ignore this email.
+            <p style="color: #6b7280; font-size: 13px; line-height: 1.5; margin: 24px 0 8px;">
+              Or copy and paste this activation link directly into your browser:
+            </p>
+            <p style="background: #f3f4f6; padding: 10px 14px; border-radius: 6px; font-family: monospace; font-size: 12px; color: #374151; word-break: break-all; margin: 0 0 24px;">
+              ${acceptUrl}
+            </p>
+            <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
+            <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+              This invitation link is valid for 7 days. If you did not expect this invitation, you can safely ignore this email.
             </p>
           </div>
         `,
