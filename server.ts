@@ -11,10 +11,9 @@ const server = app.listen(PORT, () => {
   logger.info(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
 });
 
-// Handle unhandled rejections (e.g. DB connection issues)
+// Handle unhandled rejections gracefully without crashing the server process
 process.on("unhandledRejection", (err: any) => {
-  logger.error(`Error: ${err?.message || err}`);
-  server.close(() => process.exit(1));
+  logger.error(`Unhandled Rejection: ${err?.message || err}`, { stack: err?.stack });
 });
 
 export default server;

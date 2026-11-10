@@ -14,10 +14,11 @@ export const authorize = (...roles: string[]): RequestHandler => {
     const userRole = authReq.user?.role;
 
     const isAuthorized =
-      !!userRole &&
-      (userRole === "super_admin" ||
-        roles.includes(userRole) ||
-        (roles.includes("admin") && (userRole === "admin" || userRole === "super_admin")));
+      (!!userRole &&
+        (userRole === "super_admin" ||
+          roles.includes(userRole) ||
+          (roles.includes("admin") && (userRole === "admin" || userRole === "super_admin")))) ||
+      (roles.includes("vendor") && (userRole === "vendor" || (authReq.user as any)?.isVendor || Boolean((authReq as any).vendorId)));
 
     if (!isAuthorized) {
       res.status(403).json({

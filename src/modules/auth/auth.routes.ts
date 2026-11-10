@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { AuthController } from "./auth.controller.js";
 import { protect } from "../../shared/middlewares/verifyToken.js";
-import passport from "../../shared/config/passport.js";
 import rateLimit from "express-rate-limit";
 
 const router = Router();
@@ -72,53 +71,5 @@ router.post("/email-verify-otp", authController.emailVerifySignupOTP);
 router.post("/email-resend-otp", authController.emailResendOTP);
 
 router.post("/email-login", authController.emailLogin);
-//--social auth
-// Google
-router.get(
-  "/google",
-  passport.authenticate("google", {
-    scope: ["profile", "email"],
-    session: false,
-  }),
-);
-
-router.get(
-  "/google/callback",
-  passport.authenticate("google", {
-    failureRedirect: `${process.env.FRONTEND_URL}/login`,
-    session: false,
-  }),
-  authController.socialAuthSuccess,
-);
-
-// Facebook
-router.get(
-  "/facebook",
-  passport.authenticate("facebook", {
-    scope: ["email"],
-    session: false,
-  }),
-);
-
-router.get(
-  "/facebook/callback",
-  passport.authenticate("facebook", {
-    failureRedirect: `${process.env.FRONTEND_URL}/login`,
-    session: false,
-  }),
-  authController.socialAuthSuccess,
-);
-
-// Apple
-router.get("/apple", passport.authenticate("apple", { session: false }));
-
-router.post(
-  "/apple/callback",
-  passport.authenticate("apple", {
-    failureRedirect: `${process.env.FRONTEND_URL}/login`,
-    session: false,
-  }),
-  authController.socialAuthSuccess,
-);
 
 export default router;

@@ -406,10 +406,13 @@ export const getAllPayments = async (query: any) => {
       },
     ];
 
-    const [hotelPayments, genericPayments] = await Promise.all([
-      serviceType !== "hotel" ? [] : Payment.aggregate(hotelPipeline),
+    const shouldFetchHotel = !serviceType || serviceType === "hotel";
+    const shouldFetchGeneric = !serviceType || serviceType !== "hotel";
 
-      serviceType === "hotel" ? [] : GenericPayment.aggregate(genericPipeline),
+    const [hotelPayments, genericPayments] = await Promise.all([
+      shouldFetchHotel ? Payment.aggregate(hotelPipeline) : [],
+
+      shouldFetchGeneric ? GenericPayment.aggregate(genericPipeline) : [],
     ]);
 
     let allPayments = [...hotelPayments, ...genericPayments];

@@ -27,6 +27,12 @@ export const updateUserProfile = async (userId: any, updateData: any) => {
     throw new Error("User not found");
   }
 
+  if (updateData.name && !updateData.firstName) {
+    const parts = updateData.name.trim().split(" ");
+    updateData.firstName = parts[0];
+    updateData.lastName = parts.slice(1).join(" ") || "";
+  }
+
   const oldAvatar = existingUser.avatar;
   const newAvatar = updateData.avatar;
 
@@ -35,6 +41,26 @@ export const updateUserProfile = async (userId: any, updateData: any) => {
     { $set: updateData },
     { new: true, runValidators: true },
   ).select("-otp -otpExpires");
+
+  try {
+    const mongooseModule = await import("mongoose");
+    const db = mongooseModule.default.connection.db;
+    if (db) {
+      const setFields: any = { updatedAt: new Date() };
+      if (updateData.name || updateData.firstName) {
+        setFields.name = updateData.name || [updateData.firstName, updateData.lastName].filter(Boolean).join(" ");
+      }
+      if (updateData.avatar) {
+        setFields.image = updateData.avatar;
+      }
+      await db.collection("user").updateOne(
+        { $or: [{ id: userId.toString() }, { _id: userId }] },
+        { $set: setFields }
+      );
+    }
+  } catch (syncErr: any) {
+    logger.debug("Better auth user sync error:", syncErr?.message);
+  }
 
   // If avatar was changed or removed, clean up old avatar from Cloudinary
   if (newAvatar !== undefined && oldAvatar && oldAvatar !== newAvatar) {

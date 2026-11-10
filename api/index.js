@@ -13,13 +13,841 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
+// src/shared/utils/logger.ts
+import winston from "winston";
+var transports, logger, logger_default;
+var init_logger = __esm({
+  "src/shared/utils/logger.ts"() {
+    "use strict";
+    transports = [
+      new winston.transports.Console({
+        format: process.env.NODE_ENV === "production" ? winston.format.json() : winston.format.simple()
+      })
+    ];
+    if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
+      try {
+        transports.push(
+          new winston.transports.File({
+            filename: "logs/error.log",
+            level: "error"
+          }),
+          new winston.transports.File({
+            filename: "logs/combined.log"
+          })
+        );
+      } catch (err) {
+      }
+    }
+    logger = winston.createLogger({
+      level: "info",
+      format: winston.format.combine(
+        winston.format.timestamp(),
+        winston.format.json()
+      ),
+      transports
+    });
+    logger_default = logger;
+  }
+});
+
+// src/modules/bookings/booking.model.ts
+import mongoose3, { Schema } from "mongoose";
+var bookingSchema, Booking, booking_model_default;
+var init_booking_model = __esm({
+  "src/modules/bookings/booking.model.ts"() {
+    "use strict";
+    bookingSchema = new Schema(
+      {
+        userId: {
+          type: Schema.Types.ObjectId,
+          ref: "User"
+        },
+        hotelId: {
+          type: Schema.Types.ObjectId,
+          ref: "Hotel",
+          required: true
+        },
+        roomTypeId: {
+          type: Schema.Types.ObjectId,
+          ref: "RoomType",
+          required: true
+        },
+        bookingReference: {
+          type: String,
+          unique: true,
+          required: true
+        },
+        checkIn: {
+          type: Date,
+          required: true
+        },
+        checkOut: {
+          type: Date,
+          required: true
+        },
+        nights: {
+          type: Number,
+          required: true
+        },
+        primaryGuest: {
+          firstName: {
+            type: String,
+            required: true,
+            trim: true
+          },
+          lastName: {
+            type: String,
+            required: true,
+            trim: true
+          },
+          email: {
+            type: String,
+            required: true,
+            lowercase: true,
+            trim: true
+          },
+          phoneNumber: {
+            type: String,
+            required: true,
+            trim: true
+          }
+        },
+        additionalGuests: {
+          type: [
+            {
+              firstName: {
+                type: String,
+                required: true,
+                trim: true
+              },
+              lastName: {
+                type: String,
+                required: true,
+                trim: true
+              }
+            }
+          ],
+          default: []
+        },
+        guests: {
+          adults: { type: Number, required: true },
+          children: { type: Number, default: 0 }
+        },
+        roomsBooked: {
+          type: Number,
+          default: 1
+        },
+        pricePerNight: {
+          type: Number,
+          required: true
+        },
+        taxAmount: {
+          type: Number,
+          default: 0
+        },
+        cleaningFee: {
+          type: Number,
+          default: 0
+        },
+        discountAmount: {
+          type: Number,
+          default: 0
+        },
+        totalAmount: {
+          type: Number,
+          required: true
+        },
+        status: {
+          type: String,
+          enum: [
+            "pending",
+            "confirmed",
+            "checked_in",
+            "staying",
+            "checked_out",
+            "completed",
+            "cancellation_requested",
+            "cancelled"
+          ],
+          default: "pending",
+          index: true
+        },
+        roomNumber: {
+          type: String,
+          default: ""
+        },
+        paymentStatus: {
+          type: String,
+          enum: ["pending", "paid", "failed", "refunded"],
+          default: "pending"
+        },
+        paymentId: {
+          type: Schema.Types.ObjectId,
+          ref: "Payment"
+        },
+        refundPercentage: {
+          type: Number,
+          default: 0
+        },
+        refundAmount: {
+          type: Number,
+          default: 0
+        },
+        refundStatus: {
+          type: String,
+          enum: [
+            "none",
+            "pending",
+            //waiting for admin approval
+            "approved",
+            "rejected",
+            "processed"
+          ],
+          default: "none"
+        },
+        refundRequestedAt: Date,
+        refundProcessedAt: Date,
+        cancelledAt: Date,
+        cancellationReason: {
+          type: String,
+          trim: true
+        },
+        actualCheckInAt: Date,
+        actualCheckOutAt: Date,
+        specialRequest: {
+          type: String,
+          trim: true
+        },
+        expiresAt: {
+          type: Date,
+          index: { expires: "0s" }
+        }
+      },
+      { timestamps: true }
+    );
+    bookingSchema.index({ userId: 1, createdAt: -1 });
+    bookingSchema.index({ hotelId: 1, checkIn: 1 });
+    bookingSchema.index({
+      roomTypeId: 1,
+      checkIn: 1,
+      checkOut: 1,
+      status: 1
+    });
+    Booking = mongoose3.model("Booking", bookingSchema);
+    booking_model_default = Booking;
+  }
+});
+
+// src/modules/multiServiceBookings/booking.model.ts
+import mongoose4, { Schema as Schema2 } from "mongoose";
+var participantSchema, bookingSchema2, GenericBooking, booking_model_default2;
+var init_booking_model2 = __esm({
+  "src/modules/multiServiceBookings/booking.model.ts"() {
+    "use strict";
+    participantSchema = new Schema2(
+      {
+        name: { type: String, trim: true },
+        age: { type: Number },
+        gender: {
+          type: String,
+          enum: ["male", "female", "other"]
+        },
+        weight: { type: Number }
+        // optional (adventure use)
+      },
+      { _id: false }
+    );
+    bookingSchema2 = new Schema2(
+      {
+        userId: {
+          type: Schema2.Types.ObjectId,
+          ref: "User",
+          index: true
+        },
+        vendorId: {
+          type: Schema2.Types.ObjectId,
+          ref: "Vendor",
+          required: true,
+          index: true
+        },
+        serviceType: {
+          type: String,
+          enum: ["adventure", "cab", "tour", "bike"],
+          required: true,
+          index: true
+        },
+        serviceId: {
+          type: Schema2.Types.ObjectId,
+          required: true,
+          index: true
+        },
+        bookingReference: {
+          type: String,
+          unique: true,
+          required: true,
+          index: true
+        },
+        bookingDate: {
+          type: Date,
+          required: true,
+          index: true
+        },
+        timeSlot: {
+          type: String
+          //adventure specific
+        },
+        // bike & tour specific
+        duration: {
+          startDate: Date,
+          endDate: Date,
+          totalDays: Number
+        },
+        primaryCustomer: {
+          firstName: { type: String, required: true, trim: true },
+          lastName: { type: String, trim: true },
+          email: {
+            type: String,
+            required: true,
+            lowercase: true,
+            trim: true
+          },
+          phoneNumber: { type: String, required: true, trim: true }
+        },
+        //Participants (Dynamic)
+        participants: {
+          type: [participantSchema],
+          default: []
+        },
+        //Dynamic Data
+        meta: {
+          type: Object,
+          default: {}
+        },
+        extraInfo: {
+          type: Object,
+          default: {}
+        },
+        //Pricing Snapshot
+        pricing: {
+          baseAmount: { type: Number, required: true },
+          taxAmount: { type: Number, default: 0 },
+          taxPercentage: { type: Number, default: 0 },
+          discountAmount: { type: Number, default: 0 },
+          totalAmount: { type: Number, required: true }
+        },
+        serviceSnapshot: {
+          title: { type: String },
+          type: { type: String },
+          price: { type: Number },
+          vendorId: { type: Schema2.Types.ObjectId },
+          extra: {
+            type: Object,
+            default: {}
+          }
+        },
+        // quantity meaning:
+        // adventure → participants
+        // bike → days
+        // tour → people
+        // cab → 1
+        quantity: {
+          type: Number,
+          default: 1
+        },
+        status: {
+          type: String,
+          enum: ["pending", "confirmed", "completed", "cancelled"],
+          default: "pending",
+          index: true
+        },
+        paymentStatus: {
+          type: String,
+          enum: ["pending", "paid", "failed", "refunded"],
+          default: "pending",
+          index: true
+        },
+        paymentId: {
+          type: Schema2.Types.ObjectId,
+          ref: "Payment"
+        },
+        refundAmount: {
+          type: Number,
+          default: 0
+        },
+        refundStatus: {
+          type: String,
+          enum: ["none", "pending", "processed", "failed"],
+          default: "none"
+        },
+        specialRequest: {
+          type: String,
+          trim: true
+        },
+        cancelledAt: Date,
+        cancellationReason: { type: String, trim: true },
+        expiresAt: {
+          type: Date,
+          index: { expires: "0s" }
+        }
+      },
+      { timestamps: true }
+    );
+    bookingSchema2.index({ userId: 1, createdAt: -1 });
+    bookingSchema2.index({ vendorId: 1, createdAt: -1 });
+    bookingSchema2.index({ serviceId: 1, serviceType: 1 });
+    bookingSchema2.index({ bookingDate: 1, status: 1 });
+    bookingSchema2.index({ paymentStatus: 1, status: 1 });
+    bookingSchema2.index({ bookingReference: 1 });
+    GenericBooking = mongoose4.model("GenericBooking", bookingSchema2);
+    booking_model_default2 = GenericBooking;
+  }
+});
+
+// src/modules/payments/payment.model.ts
+import mongoose5, { Schema as Schema3 } from "mongoose";
+var paymentSchema, Payment, payment_model_default;
+var init_payment_model = __esm({
+  "src/modules/payments/payment.model.ts"() {
+    "use strict";
+    paymentSchema = new Schema3(
+      {
+        bookingId: {
+          type: Schema3.Types.ObjectId,
+          ref: "Booking",
+          required: true,
+          index: true
+        },
+        userId: {
+          type: Schema3.Types.ObjectId,
+          ref: "User",
+          index: true
+        },
+        razorpayOrderId: {
+          type: String,
+          required: true
+        },
+        razorpayPaymentId: {
+          type: String
+        },
+        razorpaySignature: {
+          type: String
+        },
+        amountPaid: {
+          type: Number,
+          required: true
+        },
+        currency: {
+          type: String,
+          default: "INR"
+        },
+        paymentMethod: {
+          type: String,
+          enum: ["card", "upi", "netbanking", "wallet", "unknown"],
+          default: "unknown"
+        },
+        status: {
+          type: String,
+          enum: [
+            "created",
+            "authorized",
+            "captured",
+            "failed",
+            "refunded",
+            "partially_refunded"
+          ],
+          default: "created",
+          index: true
+        },
+        refundAmount: {
+          type: Number,
+          default: 0
+        },
+        razorpayRefundId: {
+          type: String
+        },
+        refundStatus: {
+          type: String,
+          enum: ["none", "initiated", "pending", "processed", "failed"],
+          default: "none"
+        },
+        refundedAt: Date,
+        isVerified: {
+          type: Boolean,
+          default: false
+        },
+        metadata: {
+          type: Object
+        },
+        expiresAt: {
+          type: Date,
+          index: { expires: "0s" }
+        }
+      },
+      { timestamps: true }
+    );
+    paymentSchema.index({ razorpayPaymentId: 1 });
+    paymentSchema.index({ razorpayOrderId: 1 });
+    paymentSchema.index({ bookingId: 1, status: 1 });
+    Payment = mongoose5.model("Payment", paymentSchema);
+    payment_model_default = Payment;
+  }
+});
+
+// src/modules/multiServiceBookings/payment.model.ts
+import mongoose6, { Schema as Schema4 } from "mongoose";
+var paymentSchema2, GenericPayment, payment_model_default2;
+var init_payment_model2 = __esm({
+  "src/modules/multiServiceBookings/payment.model.ts"() {
+    "use strict";
+    paymentSchema2 = new Schema4(
+      {
+        bookingId: {
+          type: Schema4.Types.ObjectId,
+          ref: "Booking",
+          required: true
+        },
+        userId: {
+          type: Schema4.Types.ObjectId,
+          ref: "User"
+        },
+        gateway: {
+          type: String,
+          enum: ["razorpay"],
+          default: "razorpay"
+        },
+        gatewayOrderId: {
+          type: String,
+          required: true,
+          unique: true
+        },
+        gatewayPaymentId: {
+          type: String,
+          index: true
+        },
+        gatewaySignature: {
+          type: String
+        },
+        amount: {
+          type: Number,
+          required: true
+        },
+        currency: {
+          type: String,
+          default: "INR"
+        },
+        status: {
+          type: String,
+          enum: ["created", "authorized", "captured", "failed", "refunded"],
+          default: "created"
+        },
+        paymentMethod: {
+          type: String,
+          enum: ["card", "upi", "netbanking", "wallet", "unknown"],
+          default: "unknown"
+        },
+        isVerified: {
+          type: Boolean,
+          default: false
+        },
+        refundAmount: {
+          type: Number,
+          default: 0
+        },
+        refundStatus: {
+          type: String,
+          enum: ["none", "pending", "processed", "failed"],
+          default: "none"
+        },
+        refundedAt: Date,
+        metadata: {
+          serviceType: String,
+          bookingReference: String,
+          extra: {
+            type: Object,
+            default: {}
+          }
+        },
+        expiresAt: {
+          type: Date,
+          index: { expires: "0s" }
+        }
+      },
+      { timestamps: true }
+    );
+    paymentSchema2.index({ bookingId: 1, status: 1 });
+    paymentSchema2.index({ userId: 1, createdAt: -1 });
+    GenericPayment = mongoose6.model("GenericPayment", paymentSchema2);
+    payment_model_default2 = GenericPayment;
+  }
+});
+
+// src/shared/utils/reconcileGuestBookings.ts
+var reconcileGuestBookings_exports = {};
+__export(reconcileGuestBookings_exports, {
+  reconcileGuestBookings: () => reconcileGuestBookings
+});
+var reconcileGuestBookings;
+var init_reconcileGuestBookings = __esm({
+  "src/shared/utils/reconcileGuestBookings.ts"() {
+    "use strict";
+    init_booking_model();
+    init_booking_model2();
+    init_payment_model();
+    init_payment_model2();
+    init_logger();
+    reconcileGuestBookings = async (userId, email) => {
+      try {
+        if (!email || !userId) return;
+        const normalizedEmail = email.toLowerCase().trim();
+        const emailRegex = new RegExp(`^${normalizedEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&")}$`, "i");
+        const hotelResult = await booking_model_default.updateMany(
+          {
+            userId: null,
+            "primaryGuest.email": emailRegex,
+            paymentStatus: "paid"
+            // Only reconcile paid bookings
+          },
+          { $set: { userId } }
+        );
+        const genericResult = await booking_model_default2.updateMany(
+          {
+            userId: null,
+            "primaryCustomer.email": emailRegex,
+            paymentStatus: "paid"
+          },
+          { $set: { userId } }
+        );
+        if (hotelResult.modifiedCount > 0) {
+          const reconciledBookingIds = await booking_model_default.find(
+            { userId, "primaryGuest.email": normalizedEmail },
+            "_id"
+          ).lean();
+          await payment_model_default.updateMany(
+            {
+              bookingId: { $in: reconciledBookingIds.map((b) => b._id) },
+              userId: null
+            },
+            { $set: { userId } }
+          );
+        }
+        if (genericResult.modifiedCount > 0) {
+          const reconciledGenericIds = await booking_model_default2.find(
+            { userId, "primaryCustomer.email": normalizedEmail },
+            "_id"
+          ).lean();
+          await payment_model_default2.updateMany(
+            {
+              bookingId: { $in: reconciledGenericIds.map((b) => b._id) },
+              userId: null
+            },
+            { $set: { userId } }
+          );
+        }
+        const total = hotelResult.modifiedCount + genericResult.modifiedCount;
+        if (total > 0) {
+          logger_default.info(
+            `Reconciled ${total} guest booking(s) for user ${userId} (${normalizedEmail})`
+          );
+        }
+      } catch (error) {
+        logger_default.error("Guest booking reconciliation error:", error);
+      }
+    };
+  }
+});
+
+// src/modules/vendors/vendor.model.ts
+var vendor_model_exports = {};
+__export(vendor_model_exports, {
+  Vendor: () => Vendor,
+  default: () => vendor_model_default
+});
+import mongoose7, { Schema as Schema5 } from "mongoose";
+var vendorSchema, Vendor, vendor_model_default;
+var init_vendor_model = __esm({
+  "src/modules/vendors/vendor.model.ts"() {
+    "use strict";
+    vendorSchema = new Schema5(
+      {
+        userId: {
+          type: Schema5.Types.ObjectId,
+          ref: "User",
+          required: [true, "Vendor must be linked to a User account"],
+          index: true
+        },
+        // Unique 6-digit ID assigned at admin approval
+        propertyId: {
+          type: String,
+          unique: true,
+          sparse: true,
+          index: true
+        },
+        linkedGroupId: {
+          type: Schema5.Types.ObjectId,
+          ref: "VendorAccountGroup",
+          default: null,
+          index: true
+        },
+        // Currently active property (hotel/tour/etc.) the vendor is managing
+        activePropertyId: {
+          type: Schema5.Types.ObjectId,
+          default: null,
+          index: true
+        },
+        serviceType: {
+          type: String,
+          enum: ["hotel", "adventure", "cab", "bike", "tour"],
+          default: null,
+          index: true
+        },
+        businessName: {
+          type: String,
+          trim: true,
+          index: true
+        },
+        logo: {
+          url: String,
+          public_id: String,
+          resource_type: { type: String, default: "image" }
+        },
+        businessEmail: {
+          type: String,
+          lowercase: true,
+          trim: true,
+          index: true
+        },
+        businessPhone: {
+          type: String,
+          trim: true,
+          index: true
+        },
+        businessAddress: {
+          type: String,
+          trim: true
+        },
+        city: {
+          type: String,
+          trim: true,
+          index: true
+        },
+        state: {
+          type: String,
+          trim: true
+        },
+        country: {
+          type: String,
+          default: "India"
+        },
+        panNumber: {
+          type: String,
+          trim: true,
+          uppercase: true
+        },
+        aadhaarNumber: {
+          type: String,
+          trim: true
+        },
+        // KYC Documents
+        verificationDocs: [
+          {
+            docName: { type: String },
+            // aadhaarFront, aadhaarBack, panCard etc
+            docUrl: { type: String },
+            isVerified: { type: Boolean, default: false }
+          }
+        ],
+        // Vendor approval flow
+        status: {
+          type: String,
+          enum: [
+            "draft",
+            "pending",
+            "under_review",
+            "approved",
+            "rejected",
+            "blocked"
+          ],
+          default: "draft",
+          index: true
+        },
+        // registration progress
+        registrationStep: {
+          type: Number,
+          default: 1
+        },
+        currentStep: {
+          type: Number,
+          default: 1
+        },
+        rejectedSteps: {
+          type: [Number],
+          // multiple steps
+          default: []
+        },
+        rejectionReasons: {
+          type: Object,
+          default: {}
+        },
+        //timestamps for tracking
+        submittedAt: Date,
+        approvedAt: Date,
+        rejectedAt: Date,
+        blockedAt: Date,
+        reviewedAt: Date,
+        reviewedBy: {
+          type: Schema5.Types.ObjectId,
+          ref: "User"
+        },
+        isSubmitted: {
+          type: Boolean,
+          default: false
+        },
+        isActive: {
+          type: Boolean,
+          default: true,
+          index: true
+        },
+        isBlocked: {
+          type: Boolean,
+          default: false,
+          index: true
+        },
+        blockReason: {
+          type: String,
+          trim: true
+        },
+        blockedBy: {
+          type: Schema5.Types.ObjectId,
+          ref: "User"
+        },
+        approvedBy: {
+          type: Schema5.Types.ObjectId,
+          ref: "User"
+        }
+      },
+      {
+        timestamps: true,
+        toJSON: { virtuals: true },
+        toObject: { virtuals: true }
+      }
+    );
+    vendorSchema.index({ status: 1 });
+    vendorSchema.index({ serviceType: 1 });
+    vendorSchema.index({ city: 1 });
+    vendorSchema.index({ userId: 1 });
+    vendorSchema.index({ propertyId: 1 }, { sparse: true });
+    Vendor = mongoose7.model("Vendor", vendorSchema);
+    vendor_model_default = Vendor;
+  }
+});
+
 // src/modules/availability/availability.model.ts
 var availability_model_exports = {};
 __export(availability_model_exports, {
   Availability: () => Availability,
   default: () => availability_model_default
 });
-import mongoose14, { Schema as Schema13 } from "mongoose";
+import mongoose17, { Schema as Schema13 } from "mongoose";
 var availabilitySchema, Availability, availability_model_default;
 var init_availability_model = __esm({
   "src/modules/availability/availability.model.ts"() {
@@ -54,7 +882,7 @@ var init_availability_model = __esm({
       { timestamps: true }
     );
     availabilitySchema.index({ roomTypeId: 1, date: 1 }, { unique: true });
-    Availability = mongoose14.model("Availability", availabilitySchema);
+    Availability = mongoose17.model("Availability", availabilitySchema);
     availability_model_default = Availability;
   }
 });
@@ -65,7 +893,7 @@ __export(review_model_exports, {
   Review: () => Review,
   default: () => review_model_default
 });
-import mongoose17, { Schema as Schema16 } from "mongoose";
+import mongoose20, { Schema as Schema16 } from "mongoose";
 var reviewSchema, Review, review_model_default;
 var init_review_model = __esm({
   "src/modules/reviews/review.model.ts"() {
@@ -146,7 +974,7 @@ var init_review_model = __esm({
       companyType: 1,
       companyId: 1
     });
-    Review = mongoose17.model("Review", reviewSchema);
+    Review = mongoose20.model("Review", reviewSchema);
     review_model_default = Review;
   }
 });
@@ -157,7 +985,7 @@ __export(cabService_model_exports, {
   CabService: () => CabService,
   default: () => cabService_model_default
 });
-import mongoose26, { Schema as Schema20 } from "mongoose";
+import mongoose29, { Schema as Schema20 } from "mongoose";
 var cabServiceSchema, CabService, cabService_model_default;
 var init_cabService_model = __esm({
   "src/modules/cab/service/cabService.model.ts"() {
@@ -248,7 +1076,7 @@ var init_cabService_model = __esm({
     });
     cabServiceSchema.index({ cab: 1, isActive: 1 });
     cabServiceSchema.index({ title: "text", description: "text" });
-    CabService = mongoose26.model("CabService", cabServiceSchema);
+    CabService = mongoose29.model("CabService", cabServiceSchema);
     cabService_model_default = CabService;
   }
 });
@@ -259,7 +1087,7 @@ __export(bikeService_model_exports, {
   BikeService: () => BikeService,
   default: () => bikeService_model_default
 });
-import mongoose27, { Schema as Schema21 } from "mongoose";
+import mongoose30, { Schema as Schema21 } from "mongoose";
 var bikeServiceSchema, BikeService, bikeService_model_default;
 var init_bikeService_model = __esm({
   "src/modules/bike/service/bikeService.model.ts"() {
@@ -331,7 +1159,7 @@ var init_bikeService_model = __esm({
     );
     bikeServiceSchema.index({ bike: 1, isActive: 1 });
     bikeServiceSchema.index({ bikeType: 1, pricePerDay: 1 });
-    BikeService = mongoose27.model("BikeService", bikeServiceSchema);
+    BikeService = mongoose30.model("BikeService", bikeServiceSchema);
     bikeService_model_default = BikeService;
   }
 });
@@ -342,7 +1170,7 @@ __export(service_model_exports, {
   Service: () => Service,
   default: () => service_model_default
 });
-import mongoose28, { Schema as Schema22 } from "mongoose";
+import mongoose31, { Schema as Schema22 } from "mongoose";
 var itinerarySchema, serviceSchema, Service, service_model_default;
 var init_service_model = __esm({
   "src/modules/adventure/service/service.model.ts"() {
@@ -433,7 +1261,7 @@ var init_service_model = __esm({
     serviceSchema.index({ adventure: 1, type: 1 });
     serviceSchema.index({ adventure: 1, basePrice: 1 });
     serviceSchema.index({ adventure: 1, discountPrice: 1 });
-    Service = mongoose28.model("Service", serviceSchema);
+    Service = mongoose31.model("Service", serviceSchema);
     service_model_default = Service;
   }
 });
@@ -444,7 +1272,7 @@ __export(tourService_model_exports, {
   TourService: () => TourService,
   default: () => tourService_model_default
 });
-import mongoose29, { Schema as Schema23 } from "mongoose";
+import mongoose32, { Schema as Schema23 } from "mongoose";
 var itinerarySchema2, tourServiceSchema, TourService, tourService_model_default;
 var init_tourService_model = __esm({
   "src/modules/tour/service/tourService.model.ts"() {
@@ -567,44 +1395,102 @@ var init_tourService_model = __esm({
     tourServiceSchema.index({ title: "text", description: "text" });
     tourServiceSchema.index({ basePrice: 1 });
     tourServiceSchema.index({ isActive: 1 });
-    TourService = mongoose29.model("TourService", tourServiceSchema);
+    TourService = mongoose32.model("TourService", tourServiceSchema);
     tourService_model_default = TourService;
   }
 });
 
 // src/shared/config/db.ts
-import mongoose from "mongoose";
+init_logger();
+import mongoose2 from "mongoose";
 
-// src/shared/utils/logger.ts
-import winston from "winston";
-var transports = [
-  new winston.transports.Console({
-    format: process.env.NODE_ENV === "production" ? winston.format.json() : winston.format.simple()
-  })
-];
-if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
+// src/shared/utils/syncBetterAuthAccounts.ts
+init_logger();
+import mongoose from "mongoose";
+async function syncBetterAuthAccounts() {
   try {
-    transports.push(
-      new winston.transports.File({
-        filename: "logs/error.log",
-        level: "error"
-      }),
-      new winston.transports.File({
-        filename: "logs/combined.log"
-      })
+    const db2 = mongoose.connection.db;
+    if (!db2) {
+      logger_default.warn("Database not ready for Better Auth account synchronization");
+      return;
+    }
+    const usersCol = db2.collection("users");
+    const accountCol = db2.collection("account");
+    const legacyUserCol = db2.collection("user");
+    await usersCol.updateMany(
+      { emailVerified: { $ne: true } },
+      { $set: { emailVerified: true } }
     );
-  } catch (err) {
+    const usersWithPassword = await usersCol.find({ password: { $exists: true, $ne: null } }).toArray();
+    let credentialSyncCount = 0;
+    for (const user of usersWithPassword) {
+      if (!user.password) continue;
+      const fullName = user.name || [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email?.split("@")[0] || "User";
+      const updateFields = {};
+      if (!user.name) {
+        updateFields.name = fullName;
+      }
+      if (user.emailVerified !== true) {
+        updateFields.emailVerified = true;
+      }
+      if (Object.keys(updateFields).length > 0) {
+        await usersCol.updateOne({ _id: user._id }, { $set: updateFields });
+      }
+      const userIdStr = user._id.toString();
+      const existingAccount = await accountCol.findOne({
+        $or: [
+          { userId: userIdStr, providerId: "credential" },
+          { userId: user._id, providerId: "credential" }
+        ]
+      });
+      if (!existingAccount || existingAccount.password !== user.password || typeof existingAccount.userId !== "string") {
+        await accountCol.updateOne(
+          {
+            $or: [
+              { userId: userIdStr, providerId: "credential" },
+              { userId: user._id, providerId: "credential" }
+            ]
+          },
+          {
+            $set: {
+              userId: userIdStr,
+              accountId: userIdStr,
+              providerId: "credential",
+              password: user.password,
+              updatedAt: /* @__PURE__ */ new Date()
+            },
+            $setOnInsert: {
+              createdAt: user.createdAt || /* @__PURE__ */ new Date()
+            }
+          },
+          { upsert: true }
+        );
+        credentialSyncCount++;
+      }
+      await accountCol.updateMany(
+        { userId: user._id, providerId: { $ne: "credential" } },
+        { $set: { userId: userIdStr } }
+      );
+    }
+    const singularUsers = await legacyUserCol.find({}).toArray();
+    for (const su of singularUsers) {
+      if (!su.email) continue;
+      const realUser = await usersCol.findOne({ email: su.email.toLowerCase() });
+      if (realUser) {
+        const realUserIdStr = realUser._id.toString();
+        await accountCol.updateMany(
+          { $or: [{ userId: su._id }, { userId: su._id?.toString() }] },
+          { $set: { userId: realUserIdStr } }
+        );
+      }
+    }
+    logger_default.info(
+      `Better Auth account sync completed. Synced ${credentialSyncCount} credential accounts. Total users: ${usersWithPassword.length}`
+    );
+  } catch (error) {
+    logger_default.error(`Error syncing Better Auth accounts: ${error?.message || error}`);
   }
 }
-var logger = winston.createLogger({
-  level: "info",
-  format: winston.format.combine(
-    winston.format.timestamp(),
-    winston.format.json()
-  ),
-  transports
-});
-var logger_default = logger;
 
 // src/shared/config/db.ts
 var isConnected = false;
@@ -613,11 +1499,14 @@ var connectDB = async () => {
     return;
   }
   try {
-    const conn = await mongoose.connect(process.env.MONGO_URI, {
+    const conn = await mongoose2.connect(process.env.MONGO_URI, {
       bufferCommands: false
     });
     isConnected = conn.connections[0].readyState === 1;
     logger_default.info(`MongoDB Connected: ${conn.connection.host}`);
+    syncBetterAuthAccounts().catch((syncErr) => {
+      logger_default.error(`Initial Better Auth sync error: ${syncErr?.message || syncErr}`);
+    });
   } catch (error) {
     const err = error;
     logger_default.error(`Error: ${err.message}`);
@@ -633,15 +1522,218 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit2 from "express-rate-limit";
-import passport2 from "passport";
+import { toNodeHandler } from "better-auth/node";
+
+// src/shared/config/betterAuth.ts
+import { betterAuth } from "better-auth";
+import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { createAuthMiddleware } from "better-auth/api";
+import { bearer } from "better-auth/plugins";
+import mongoose8 from "mongoose";
+import bcrypt from "bcryptjs";
+var { MongoClient } = mongoose8.mongo;
+var client = new MongoClient(process.env.MONGO_URI);
+var db = client.db();
+var auth = betterAuth({
+  plugins: [bearer()],
+  database: mongodbAdapter(db, { client }),
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BACKEND_URL || process.env.BETTER_AUTH_URL || "http://localhost:5000",
+  basePath: "/api/auth",
+  trustedOrigins: [
+    process.env.FRONTEND_URL || "http://localhost:3000",
+    process.env.VENDOR_URL || "http://localhost:3001",
+    process.env.ADMIN_URL || "http://localhost:3002",
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://localhost:3002",
+    "http://localhost:5000",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
+    "http://127.0.0.1:3002",
+    "http://127.0.0.1:5000",
+    "https://trivllo.com",
+    "https://www.trivllo.com",
+    "https://admin.trivllo.com",
+    "https://partner.trivllo.com"
+  ],
+  emailAndPassword: {
+    enabled: true,
+    password: {
+      hash: async (password) => bcrypt.hash(password, 12),
+      verify: async ({ hash, password }) => bcrypt.compare(password, hash)
+    }
+  },
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID || "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || ""
+    }
+  },
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google", "apple", "facebook"],
+      requireLocalEmailVerified: false,
+      updateUserInfoOnLink: true
+    }
+  },
+  onAPIError: {
+    errorURL: `${process.env.FRONTEND_URL || "http://localhost:3000"}/auth-callback`
+  },
+  session: {
+    expiresIn: 60 * 60 * 24 * 7,
+    // 7 days (matches current JWT expiry)
+    updateAge: 60 * 60 * 24,
+    // Update session age every 24 hours
+    cookieCache: {
+      enabled: true,
+      maxAge: 60 * 5
+      // 5 minutes
+    }
+  },
+  user: {
+    modelName: "users",
+    additionalFields: {
+      role: {
+        type: "string",
+        defaultValue: "user",
+        input: true
+      },
+      isVendor: {
+        type: "boolean",
+        defaultValue: false
+      },
+      firstName: {
+        type: "string",
+        required: false
+      },
+      lastName: {
+        type: "string",
+        required: false
+      },
+      phoneNumber: {
+        type: "string",
+        required: false
+      },
+      avatar: {
+        type: "string",
+        required: false
+      }
+    }
+  },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-in/email") {
+        try {
+          const email = ctx.body?.email?.toLowerCase()?.trim();
+          if (email) {
+            const user = await db.collection("users").findOne({ email });
+            if (user && user.password) {
+              if (!user.name) {
+                const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ") || email.split("@")[0] || "User";
+                await db.collection("users").updateOne({ _id: user._id }, { $set: { name: fullName } });
+              }
+              const userIdStr = user._id.toString();
+              if (!user.emailVerified) {
+                await db.collection("users").updateOne(
+                  { _id: user._id },
+                  { $set: { emailVerified: true } }
+                );
+              }
+              const userObjId = mongoose8.isValidObjectId(user._id) ? new mongoose8.Types.ObjectId(user._id) : user._id;
+              await db.collection("account").updateOne(
+                {
+                  $or: [
+                    { userId: userObjId, providerId: "credential" },
+                    { userId: userIdStr, providerId: "credential" },
+                    { accountId: userIdStr, providerId: "credential" }
+                  ]
+                },
+                {
+                  $set: {
+                    userId: userObjId,
+                    accountId: userIdStr,
+                    providerId: "credential",
+                    password: user.password,
+                    updatedAt: /* @__PURE__ */ new Date()
+                  },
+                  $setOnInsert: {
+                    createdAt: user.createdAt || /* @__PURE__ */ new Date()
+                  }
+                },
+                { upsert: true }
+              );
+            }
+          }
+        } catch (err) {
+          console.error(
+            "Better Auth before sign-in hook error:",
+            err?.message || err
+          );
+        }
+      }
+    })
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          try {
+            const { reconcileGuestBookings: reconcileGuestBookings2 } = await Promise.resolve().then(() => (init_reconcileGuestBookings(), reconcileGuestBookings_exports));
+            if (user?.id && user?.email) {
+              await reconcileGuestBookings2(user.id, user.email);
+            }
+            if (user?.name && (!user.firstName || !user.lastName)) {
+              const parts = user.name.split(" ");
+              const firstName = parts[0] || "";
+              const lastName = parts.slice(1).join(" ") || "";
+              const userIdObj = mongoose8.isValidObjectId(user.id) ? new mongoose8.Types.ObjectId(user.id) : user.id;
+              await db.collection("users").updateOne(
+                { _id: userIdObj, firstName: { $exists: false } },
+                { $set: { firstName, lastName } }
+              );
+            }
+            if (user?.role === "vendor" || user?.isVendor) {
+              const Vendor2 = (await Promise.resolve().then(() => (init_vendor_model(), vendor_model_exports))).default;
+              const existing = await Vendor2.findOne({ userId: user.id });
+              if (!existing) {
+                await Vendor2.create({
+                  userId: user.id,
+                  status: "draft",
+                  currentStep: 1,
+                  registrationStep: 1,
+                  isSubmitted: false,
+                  isActive: true,
+                  isBlocked: false
+                });
+              }
+            }
+          } catch (hookErr) {
+            console.error(
+              "Better Auth user create hook error:",
+              hookErr?.message
+            );
+          }
+        }
+      }
+    }
+  },
+  advanced: {
+    defaultCookieAttributes: {
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production"
+    }
+  }
+});
 
 // src/modules/auth/auth.routes.ts
 import { Router } from "express";
 
 // src/modules/auth/auth.model.ts
-import mongoose2, { Schema } from "mongoose";
-import bcrypt from "bcryptjs";
-var userSchema = new Schema(
+import mongoose9, { Schema as Schema6 } from "mongoose";
+import bcrypt2 from "bcryptjs";
+var userSchema = new Schema6(
   {
     email: {
       type: String,
@@ -658,15 +1750,7 @@ var userSchema = new Schema(
     },
     role: {
       type: String,
-      enum: [
-        "user",
-        "vendor",
-        "admin",
-        "super_admin",
-        "blog_author",
-        "blog_editor",
-        "seo_manager"
-      ],
+      enum: ["user", "vendor", "admin", "super_admin"],
       default: "user"
     },
     isVendor: {
@@ -724,197 +1808,60 @@ var userSchema = new Schema(
 userSchema.pre("save", async function() {
   if (!this.isModified("password") || !this.password) return;
   try {
-    this.password = await bcrypt.hash(this.password, 12);
+    this.password = await bcrypt2.hash(this.password, 12);
   } catch (error) {
     throw error;
   }
 });
+userSchema.post("save", async function(doc) {
+  if (doc?.password) {
+    try {
+      const db2 = mongoose9.connection.db;
+      if (db2) {
+        const userIdStr = doc._id.toString();
+        await db2.collection("account").updateOne(
+          {
+            $or: [
+              { userId: doc._id, providerId: "credential" },
+              { userId: userIdStr, providerId: "credential" },
+              { accountId: userIdStr, providerId: "credential" }
+            ]
+          },
+          {
+            $set: {
+              userId: doc._id,
+              accountId: userIdStr,
+              providerId: "credential",
+              password: doc.password,
+              updatedAt: /* @__PURE__ */ new Date()
+            },
+            $setOnInsert: {
+              createdAt: doc.createdAt || /* @__PURE__ */ new Date()
+            }
+          },
+          { upsert: true }
+        );
+      }
+    } catch (syncErr) {
+      console.error("Failed to sync Better Auth account on user save:", syncErr?.message || syncErr);
+    }
+  }
+});
 userSchema.methods.comparePassword = async function(candidatePassword) {
   if (!this.password) return false;
-  return await bcrypt.compare(candidatePassword, this.password);
+  return await bcrypt2.compare(candidatePassword, this.password);
 };
-var User = mongoose2.models.User || mongoose2.model("User", userSchema);
+var User = mongoose9.models.User || mongoose9.model("User", userSchema);
 var auth_model_default = User;
 
-// src/modules/vendors/vendor.model.ts
-import mongoose3, { Schema as Schema2 } from "mongoose";
-var vendorSchema = new Schema2(
-  {
-    userId: {
-      type: Schema2.Types.ObjectId,
-      ref: "User",
-      required: [true, "Vendor must be linked to a User account"],
-      index: true
-    },
-    // Unique 6-digit ID assigned at admin approval
-    propertyId: {
-      type: String,
-      unique: true,
-      sparse: true,
-      index: true
-    },
-    linkedGroupId: {
-      type: Schema2.Types.ObjectId,
-      ref: "VendorAccountGroup",
-      default: null,
-      index: true
-    },
-    // Currently active property (hotel/tour/etc.) the vendor is managing
-    activePropertyId: {
-      type: Schema2.Types.ObjectId,
-      default: null,
-      index: true
-    },
-    serviceType: {
-      type: String,
-      enum: ["hotel", "adventure", "cab", "bike", "tour"],
-      default: null,
-      index: true
-    },
-    businessName: {
-      type: String,
-      trim: true,
-      index: true
-    },
-    logo: {
-      url: String,
-      public_id: String,
-      resource_type: { type: String, default: "image" }
-    },
-    businessEmail: {
-      type: String,
-      lowercase: true,
-      trim: true,
-      index: true
-    },
-    businessPhone: {
-      type: String,
-      trim: true,
-      index: true
-    },
-    businessAddress: {
-      type: String,
-      trim: true
-    },
-    city: {
-      type: String,
-      trim: true,
-      index: true
-    },
-    state: {
-      type: String,
-      trim: true
-    },
-    country: {
-      type: String,
-      default: "India"
-    },
-    panNumber: {
-      type: String,
-      trim: true,
-      uppercase: true
-    },
-    aadhaarNumber: {
-      type: String,
-      trim: true
-    },
-    // KYC Documents
-    verificationDocs: [
-      {
-        docName: { type: String },
-        // aadhaarFront, aadhaarBack, panCard etc
-        docUrl: { type: String },
-        isVerified: { type: Boolean, default: false }
-      }
-    ],
-    // Vendor approval flow
-    status: {
-      type: String,
-      enum: [
-        "draft",
-        "pending",
-        "under_review",
-        "approved",
-        "rejected",
-        "blocked"
-      ],
-      default: "draft",
-      index: true
-    },
-    // registration progress
-    registrationStep: {
-      type: Number,
-      default: 1
-    },
-    currentStep: {
-      type: Number,
-      default: 1
-    },
-    rejectedSteps: {
-      type: [Number],
-      // multiple steps
-      default: []
-    },
-    rejectionReasons: {
-      type: Object,
-      default: {}
-    },
-    //timestamps for tracking
-    submittedAt: Date,
-    approvedAt: Date,
-    rejectedAt: Date,
-    blockedAt: Date,
-    reviewedAt: Date,
-    reviewedBy: {
-      type: Schema2.Types.ObjectId,
-      ref: "User"
-    },
-    isSubmitted: {
-      type: Boolean,
-      default: false
-    },
-    isActive: {
-      type: Boolean,
-      default: true,
-      index: true
-    },
-    isBlocked: {
-      type: Boolean,
-      default: false,
-      index: true
-    },
-    blockReason: {
-      type: String,
-      trim: true
-    },
-    blockedBy: {
-      type: Schema2.Types.ObjectId,
-      ref: "User"
-    },
-    approvedBy: {
-      type: Schema2.Types.ObjectId,
-      ref: "User"
-    }
-  },
-  {
-    timestamps: true,
-    toJSON: { virtuals: true },
-    toObject: { virtuals: true }
-  }
-);
-vendorSchema.index({ status: 1 });
-vendorSchema.index({ serviceType: 1 });
-vendorSchema.index({ city: 1 });
-vendorSchema.index({ userId: 1 });
-vendorSchema.index({ propertyId: 1 }, { sparse: true });
-var Vendor = mongoose3.model("Vendor", vendorSchema);
-var vendor_model_default = Vendor;
-
 // src/modules/auth/auth.service.ts
+init_vendor_model();
+init_logger();
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 
 // src/shared/utils/sendEmail.ts
+init_logger();
 import nodemailer from "nodemailer";
 import axios from "axios";
 var trivlloData = {
@@ -1354,574 +2301,8 @@ var sendVendorBookingNotificationEmail = async (emails, details) => {
   }
 };
 
-// src/modules/bookings/booking.model.ts
-import mongoose4, { Schema as Schema3 } from "mongoose";
-var bookingSchema = new Schema3(
-  {
-    userId: {
-      type: Schema3.Types.ObjectId,
-      ref: "User"
-    },
-    hotelId: {
-      type: Schema3.Types.ObjectId,
-      ref: "Hotel",
-      required: true
-    },
-    roomTypeId: {
-      type: Schema3.Types.ObjectId,
-      ref: "RoomType",
-      required: true
-    },
-    bookingReference: {
-      type: String,
-      unique: true,
-      required: true
-    },
-    checkIn: {
-      type: Date,
-      required: true
-    },
-    checkOut: {
-      type: Date,
-      required: true
-    },
-    nights: {
-      type: Number,
-      required: true
-    },
-    primaryGuest: {
-      firstName: {
-        type: String,
-        required: true,
-        trim: true
-      },
-      lastName: {
-        type: String,
-        required: true,
-        trim: true
-      },
-      email: {
-        type: String,
-        required: true,
-        lowercase: true,
-        trim: true
-      },
-      phoneNumber: {
-        type: String,
-        required: true,
-        trim: true
-      }
-    },
-    additionalGuests: {
-      type: [
-        {
-          firstName: {
-            type: String,
-            required: true,
-            trim: true
-          },
-          lastName: {
-            type: String,
-            required: true,
-            trim: true
-          }
-        }
-      ],
-      default: []
-    },
-    guests: {
-      adults: { type: Number, required: true },
-      children: { type: Number, default: 0 }
-    },
-    roomsBooked: {
-      type: Number,
-      default: 1
-    },
-    pricePerNight: {
-      type: Number,
-      required: true
-    },
-    taxAmount: {
-      type: Number,
-      default: 0
-    },
-    cleaningFee: {
-      type: Number,
-      default: 0
-    },
-    discountAmount: {
-      type: Number,
-      default: 0
-    },
-    totalAmount: {
-      type: Number,
-      required: true
-    },
-    status: {
-      type: String,
-      enum: [
-        "pending",
-        "confirmed",
-        "checked_in",
-        "staying",
-        "checked_out",
-        "completed",
-        "cancellation_requested",
-        "cancelled"
-      ],
-      default: "pending",
-      index: true
-    },
-    roomNumber: {
-      type: String,
-      default: ""
-    },
-    paymentStatus: {
-      type: String,
-      enum: ["pending", "paid", "failed", "refunded"],
-      default: "pending"
-    },
-    paymentId: {
-      type: Schema3.Types.ObjectId,
-      ref: "Payment"
-    },
-    refundPercentage: {
-      type: Number,
-      default: 0
-    },
-    refundAmount: {
-      type: Number,
-      default: 0
-    },
-    refundStatus: {
-      type: String,
-      enum: [
-        "none",
-        "pending",
-        //waiting for admin approval
-        "approved",
-        "rejected",
-        "processed"
-      ],
-      default: "none"
-    },
-    refundRequestedAt: Date,
-    refundProcessedAt: Date,
-    cancelledAt: Date,
-    cancellationReason: {
-      type: String,
-      trim: true
-    },
-    actualCheckInAt: Date,
-    actualCheckOutAt: Date,
-    specialRequest: {
-      type: String,
-      trim: true
-    },
-    expiresAt: {
-      type: Date,
-      index: { expires: "0s" }
-    }
-  },
-  { timestamps: true }
-);
-bookingSchema.index({ userId: 1, createdAt: -1 });
-bookingSchema.index({ hotelId: 1, checkIn: 1 });
-bookingSchema.index({
-  roomTypeId: 1,
-  checkIn: 1,
-  checkOut: 1,
-  status: 1
-});
-var Booking = mongoose4.model("Booking", bookingSchema);
-var booking_model_default = Booking;
-
-// src/modules/multiServiceBookings/booking.model.ts
-import mongoose5, { Schema as Schema4 } from "mongoose";
-var participantSchema = new Schema4(
-  {
-    name: { type: String, trim: true },
-    age: { type: Number },
-    gender: {
-      type: String,
-      enum: ["male", "female", "other"]
-    },
-    weight: { type: Number }
-    // optional (adventure use)
-  },
-  { _id: false }
-);
-var bookingSchema2 = new Schema4(
-  {
-    userId: {
-      type: Schema4.Types.ObjectId,
-      ref: "User",
-      index: true
-    },
-    vendorId: {
-      type: Schema4.Types.ObjectId,
-      ref: "Vendor",
-      required: true,
-      index: true
-    },
-    serviceType: {
-      type: String,
-      enum: ["adventure", "cab", "tour", "bike"],
-      required: true,
-      index: true
-    },
-    serviceId: {
-      type: Schema4.Types.ObjectId,
-      required: true,
-      index: true
-    },
-    bookingReference: {
-      type: String,
-      unique: true,
-      required: true,
-      index: true
-    },
-    bookingDate: {
-      type: Date,
-      required: true,
-      index: true
-    },
-    timeSlot: {
-      type: String
-      //adventure specific
-    },
-    // bike & tour specific
-    duration: {
-      startDate: Date,
-      endDate: Date,
-      totalDays: Number
-    },
-    primaryCustomer: {
-      firstName: { type: String, required: true, trim: true },
-      lastName: { type: String, trim: true },
-      email: {
-        type: String,
-        required: true,
-        lowercase: true,
-        trim: true
-      },
-      phoneNumber: { type: String, required: true, trim: true }
-    },
-    //Participants (Dynamic)
-    participants: {
-      type: [participantSchema],
-      default: []
-    },
-    //Dynamic Data
-    meta: {
-      type: Object,
-      default: {}
-    },
-    extraInfo: {
-      type: Object,
-      default: {}
-    },
-    //Pricing Snapshot
-    pricing: {
-      baseAmount: { type: Number, required: true },
-      taxAmount: { type: Number, default: 0 },
-      taxPercentage: { type: Number, default: 0 },
-      discountAmount: { type: Number, default: 0 },
-      totalAmount: { type: Number, required: true }
-    },
-    serviceSnapshot: {
-      title: { type: String },
-      type: { type: String },
-      price: { type: Number },
-      vendorId: { type: Schema4.Types.ObjectId },
-      extra: {
-        type: Object,
-        default: {}
-      }
-    },
-    // quantity meaning:
-    // adventure → participants
-    // bike → days
-    // tour → people
-    // cab → 1
-    quantity: {
-      type: Number,
-      default: 1
-    },
-    status: {
-      type: String,
-      enum: ["pending", "confirmed", "completed", "cancelled"],
-      default: "pending",
-      index: true
-    },
-    paymentStatus: {
-      type: String,
-      enum: ["pending", "paid", "failed", "refunded"],
-      default: "pending",
-      index: true
-    },
-    paymentId: {
-      type: Schema4.Types.ObjectId,
-      ref: "Payment"
-    },
-    refundAmount: {
-      type: Number,
-      default: 0
-    },
-    refundStatus: {
-      type: String,
-      enum: ["none", "pending", "processed", "failed"],
-      default: "none"
-    },
-    specialRequest: {
-      type: String,
-      trim: true
-    },
-    cancelledAt: Date,
-    cancellationReason: { type: String, trim: true },
-    expiresAt: {
-      type: Date,
-      index: { expires: "0s" }
-    }
-  },
-  { timestamps: true }
-);
-bookingSchema2.index({ userId: 1, createdAt: -1 });
-bookingSchema2.index({ vendorId: 1, createdAt: -1 });
-bookingSchema2.index({ serviceId: 1, serviceType: 1 });
-bookingSchema2.index({ bookingDate: 1, status: 1 });
-bookingSchema2.index({ paymentStatus: 1, status: 1 });
-bookingSchema2.index({ bookingReference: 1 });
-var GenericBooking = mongoose5.model("GenericBooking", bookingSchema2);
-var booking_model_default2 = GenericBooking;
-
-// src/modules/payments/payment.model.ts
-import mongoose6, { Schema as Schema5 } from "mongoose";
-var paymentSchema = new Schema5(
-  {
-    bookingId: {
-      type: Schema5.Types.ObjectId,
-      ref: "Booking",
-      required: true,
-      index: true
-    },
-    userId: {
-      type: Schema5.Types.ObjectId,
-      ref: "User",
-      index: true
-    },
-    razorpayOrderId: {
-      type: String,
-      required: true
-    },
-    razorpayPaymentId: {
-      type: String
-    },
-    razorpaySignature: {
-      type: String
-    },
-    amountPaid: {
-      type: Number,
-      required: true
-    },
-    currency: {
-      type: String,
-      default: "INR"
-    },
-    paymentMethod: {
-      type: String,
-      enum: ["card", "upi", "netbanking", "wallet", "unknown"],
-      default: "unknown"
-    },
-    status: {
-      type: String,
-      enum: [
-        "created",
-        "authorized",
-        "captured",
-        "failed",
-        "refunded",
-        "partially_refunded"
-      ],
-      default: "created",
-      index: true
-    },
-    refundAmount: {
-      type: Number,
-      default: 0
-    },
-    razorpayRefundId: {
-      type: String
-    },
-    refundStatus: {
-      type: String,
-      enum: ["none", "initiated", "pending", "processed", "failed"],
-      default: "none"
-    },
-    refundedAt: Date,
-    isVerified: {
-      type: Boolean,
-      default: false
-    },
-    metadata: {
-      type: Object
-    },
-    expiresAt: {
-      type: Date,
-      index: { expires: "0s" }
-    }
-  },
-  { timestamps: true }
-);
-paymentSchema.index({ razorpayPaymentId: 1 });
-paymentSchema.index({ razorpayOrderId: 1 });
-paymentSchema.index({ bookingId: 1, status: 1 });
-var Payment = mongoose6.model("Payment", paymentSchema);
-var payment_model_default = Payment;
-
-// src/modules/multiServiceBookings/payment.model.ts
-import mongoose7, { Schema as Schema6 } from "mongoose";
-var paymentSchema2 = new Schema6(
-  {
-    bookingId: {
-      type: Schema6.Types.ObjectId,
-      ref: "Booking",
-      required: true
-    },
-    userId: {
-      type: Schema6.Types.ObjectId,
-      ref: "User"
-    },
-    gateway: {
-      type: String,
-      enum: ["razorpay"],
-      default: "razorpay"
-    },
-    gatewayOrderId: {
-      type: String,
-      required: true,
-      unique: true
-    },
-    gatewayPaymentId: {
-      type: String,
-      index: true
-    },
-    gatewaySignature: {
-      type: String
-    },
-    amount: {
-      type: Number,
-      required: true
-    },
-    currency: {
-      type: String,
-      default: "INR"
-    },
-    status: {
-      type: String,
-      enum: ["created", "authorized", "captured", "failed", "refunded"],
-      default: "created"
-    },
-    paymentMethod: {
-      type: String,
-      enum: ["card", "upi", "netbanking", "wallet", "unknown"],
-      default: "unknown"
-    },
-    isVerified: {
-      type: Boolean,
-      default: false
-    },
-    refundAmount: {
-      type: Number,
-      default: 0
-    },
-    refundStatus: {
-      type: String,
-      enum: ["none", "pending", "processed", "failed"],
-      default: "none"
-    },
-    refundedAt: Date,
-    metadata: {
-      serviceType: String,
-      bookingReference: String,
-      extra: {
-        type: Object,
-        default: {}
-      }
-    },
-    expiresAt: {
-      type: Date,
-      index: { expires: "0s" }
-    }
-  },
-  { timestamps: true }
-);
-paymentSchema2.index({ bookingId: 1, status: 1 });
-paymentSchema2.index({ userId: 1, createdAt: -1 });
-var GenericPayment = mongoose7.model("GenericPayment", paymentSchema2);
-var payment_model_default2 = GenericPayment;
-
-// src/shared/utils/reconcileGuestBookings.ts
-var reconcileGuestBookings = async (userId, email) => {
-  try {
-    if (!email || !userId) return;
-    const normalizedEmail = email.toLowerCase().trim();
-    const emailRegex = new RegExp(`^${normalizedEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&")}$`, "i");
-    const hotelResult = await booking_model_default.updateMany(
-      {
-        userId: null,
-        "primaryGuest.email": emailRegex,
-        paymentStatus: "paid"
-        // Only reconcile paid bookings
-      },
-      { $set: { userId } }
-    );
-    const genericResult = await booking_model_default2.updateMany(
-      {
-        userId: null,
-        "primaryCustomer.email": emailRegex,
-        paymentStatus: "paid"
-      },
-      { $set: { userId } }
-    );
-    if (hotelResult.modifiedCount > 0) {
-      const reconciledBookingIds = await booking_model_default.find(
-        { userId, "primaryGuest.email": normalizedEmail },
-        "_id"
-      ).lean();
-      await payment_model_default.updateMany(
-        {
-          bookingId: { $in: reconciledBookingIds.map((b) => b._id) },
-          userId: null
-        },
-        { $set: { userId } }
-      );
-    }
-    if (genericResult.modifiedCount > 0) {
-      const reconciledGenericIds = await booking_model_default2.find(
-        { userId, "primaryCustomer.email": normalizedEmail },
-        "_id"
-      ).lean();
-      await payment_model_default2.updateMany(
-        {
-          bookingId: { $in: reconciledGenericIds.map((b) => b._id) },
-          userId: null
-        },
-        { $set: { userId } }
-      );
-    }
-    const total = hotelResult.modifiedCount + genericResult.modifiedCount;
-    if (total > 0) {
-      logger_default.info(
-        `Reconciled ${total} guest booking(s) for user ${userId} (${normalizedEmail})`
-      );
-    }
-  } catch (error) {
-    logger_default.error("Guest booking reconciliation error:", error);
-  }
-};
-
 // src/modules/auth/auth.service.ts
+init_reconcileGuestBookings();
 var generateOTP = async () => {
   const otp = crypto.randomInt(1e3, 9999).toString();
   const otpExpires = new Date(Date.now() + 10 * 60 * 1e3);
@@ -2317,8 +2698,27 @@ var changePassword = async (userId, oldPassword, newPassword) => {
   try {
     const user = await auth_model_default.findById(userId).select("+password");
     if (!user) throw new Error("User not found");
-    const isMatch = await user.comparePassword(oldPassword);
-    if (!isMatch) throw new Error("Old password is incorrect");
+    let isMatch = false;
+    if (user.password) {
+      isMatch = await user.comparePassword(oldPassword);
+    }
+    if (!isMatch) {
+      const mongooseModule = await import("mongoose");
+      const db2 = mongooseModule.default.connection.db;
+      if (db2) {
+        const account = await db2.collection("account").findOne({
+          $or: [
+            { userId: user._id, providerId: "credential" },
+            { userId: user._id.toString(), providerId: "credential" }
+          ]
+        });
+        if (account?.password) {
+          const bcrypt5 = (await import("bcryptjs")).default;
+          isMatch = await bcrypt5.compare(oldPassword, account.password);
+        }
+      }
+    }
+    if (!isMatch) throw new Error("Current password is incorrect");
     user.password = newPassword;
     await user.save();
     return { message: "Password changed successfully" };
@@ -2500,7 +2900,7 @@ var authService = new AuthService();
 var auth_service_default = authService;
 
 // src/modules/hotels/hotel.model.ts
-import mongoose8, { Schema as Schema7 } from "mongoose";
+import mongoose10, { Schema as Schema7 } from "mongoose";
 var addressSchema = new Schema7(
   {
     // 1. Street & Door Level Details
@@ -2543,7 +2943,7 @@ var addressSchema = new Schema7(
 var hotelSchema = new Schema7(
   {
     vendorId: {
-      type: mongoose8.Schema.ObjectId,
+      type: mongoose10.Schema.ObjectId,
       ref: "Vendor",
       required: true,
       index: true
@@ -2584,13 +2984,13 @@ var hotelSchema = new Schema7(
     },
     locationHistory: [
       {
-        address: { type: mongoose8.Schema.Types.Mixed },
+        address: { type: mongoose10.Schema.Types.Mixed },
         city: { type: String, trim: true },
         state: { type: String, trim: true },
         country: { type: String, trim: true },
         coordinates: [Number],
         changedAt: { type: Date, default: Date.now },
-        changedBy: { type: mongoose8.Schema.Types.ObjectId, ref: "User" }
+        changedBy: { type: mongoose10.Schema.Types.ObjectId, ref: "User" }
       }
     ],
     images: [
@@ -2667,7 +3067,7 @@ var hotelSchema = new Schema7(
       index: true
     },
     createdBy: {
-      type: mongoose8.Schema.Types.ObjectId,
+      type: mongoose10.Schema.Types.ObjectId,
       ref: "User"
     },
     isActive: {
@@ -2755,11 +3155,14 @@ hotelSchema.index(
     }
   }
 );
-var Hotel = mongoose8.model("Hotel", hotelSchema);
+var Hotel = mongoose10.model("Hotel", hotelSchema);
 var hotel_model_default = Hotel;
 
+// src/modules/auth/auth.controller.ts
+init_vendor_model();
+
 // src/modules/cab/company/cab.model.ts
-import mongoose9, { Schema as Schema8 } from "mongoose";
+import mongoose11, { Schema as Schema8 } from "mongoose";
 var cabCompanySchema = new Schema8(
   {
     vendorId: {
@@ -2862,11 +3265,11 @@ var cabCompanySchema = new Schema8(
 cabCompanySchema.index({ name: "text", description: "text" });
 cabCompanySchema.index({ "location.city": 1, isActive: 1 });
 cabCompanySchema.index({ vendorId: 1, createdAt: -1 });
-var CabCompany = mongoose9.model("CabCompany", cabCompanySchema);
+var CabCompany = mongoose11.model("CabCompany", cabCompanySchema);
 var cab_model_default = CabCompany;
 
 // src/modules/bike/company/bike.model.ts
-import mongoose10, { Schema as Schema9 } from "mongoose";
+import mongoose12, { Schema as Schema9 } from "mongoose";
 var bikeCompanySchema = new Schema9(
   {
     vendorId: {
@@ -2986,11 +3389,11 @@ var bikeCompanySchema = new Schema9(
 );
 bikeCompanySchema.index({ "location.city": 1, isActive: 1 });
 bikeCompanySchema.index({ vendorId: 1, createdAt: -1 });
-var BikeCompany = mongoose10.model("BikeCompany", bikeCompanySchema);
+var BikeCompany = mongoose12.model("BikeCompany", bikeCompanySchema);
 var bike_model_default = BikeCompany;
 
 // src/modules/tour/company/tour.model.ts
-import mongoose11, { Schema as Schema10 } from "mongoose";
+import mongoose13, { Schema as Schema10 } from "mongoose";
 var addressSchema2 = new Schema10(
   {
     buildingName: { type: String, trim: true, default: "" },
@@ -3228,11 +3631,11 @@ tourCompanySchema.index({
   "address.district": "text",
   "address.streetAddress": "text"
 });
-var TourCompany = mongoose11.model("TourCompany", tourCompanySchema);
+var TourCompany = mongoose13.model("TourCompany", tourCompanySchema);
 var tour_model_default = TourCompany;
 
 // src/modules/adventure/category/adventure.model.ts
-import mongoose12, { Schema as Schema11 } from "mongoose";
+import mongoose14, { Schema as Schema11 } from "mongoose";
 var adventureSchema = new Schema11(
   {
     vendorId: {
@@ -3359,8 +3762,11 @@ var adventureSchema = new Schema11(
 );
 adventureSchema.index({ category: 1, "location.city": 1 });
 adventureSchema.index({ vendorId: 1, createdAt: -1 });
-var Adventure = mongoose12.model("Adventure", adventureSchema);
+var Adventure = mongoose14.model("Adventure", adventureSchema);
 var adventure_model_default = Adventure;
+
+// src/modules/auth/auth.controller.ts
+init_logger();
 
 // src/shared/utils/jwt.ts
 import jwt2 from "jsonwebtoken";
@@ -3392,6 +3798,7 @@ var generateTokens = (userId, vendorId = null) => {
 };
 
 // src/modules/auth/auth.controller.ts
+init_reconcileGuestBookings();
 var AuthController = class {
   // Helper function to set refresh token cookie
   setTokenCookie(res, refreshToken) {
@@ -3605,20 +4012,6 @@ var AuthController = class {
       return this.handleError(res, error);
     }
   };
-  changePassword = async (req, res) => {
-    try {
-      const { oldPassword, newPassword } = req.body;
-      const userId = req.user?.id || req.user?._id;
-      const result = await auth_service_default.changePassword(
-        userId,
-        oldPassword,
-        newPassword
-      );
-      return res.status(200).json({ success: true, message: result.message });
-    } catch (error) {
-      return res.status(400).json({ success: false, message: error.message });
-    }
-  };
   // WhatsApp auth
   whatsappSignup = async (req, res) => {
     try {
@@ -3783,197 +4176,218 @@ var AuthController = class {
       });
     }
   };
+  changePassword = async (req, res) => {
+    try {
+      const userId = req.user?._id || req.user?.id;
+      const { oldPassword, currentPassword, newPassword } = req.body;
+      const pwd = oldPassword || currentPassword;
+      if (!pwd || !newPassword) {
+        return res.status(400).json({
+          success: false,
+          message: "Current password and new password are required"
+        });
+      }
+      if (newPassword.length < 8) {
+        return res.status(400).json({
+          success: false,
+          message: "New password must be at least 8 characters long"
+        });
+      }
+      const result = await auth_service_default.changePassword(userId, pwd, newPassword);
+      return res.status(200).json({
+        success: true,
+        message: result.message
+      });
+    } catch (error) {
+      return res.status(400).json({
+        success: false,
+        message: error.message || "Failed to change password"
+      });
+    }
+  };
 };
 
-// src/shared/middlewares/verifyToken.ts
+// src/shared/middlewares/betterAuthMiddleware.ts
+import { fromNodeHeaders } from "better-auth/node";
 import jwt3 from "jsonwebtoken";
-var protect = async (req, res, next) => {
+import mongoose15 from "mongoose";
+init_vendor_model();
+init_logger();
+var ADMIN_ROLES = [
+  "admin",
+  "super_admin",
+  "blog_author",
+  "blog_editor",
+  "seo_manager",
+  "reviewer"
+];
+function isRoleAllowedForOrigin(userOrRole = "user", origin = "") {
+  if (!origin) return true;
+  const lower = origin.toLowerCase();
+  const role = typeof userOrRole === "string" ? userOrRole : userOrRole?.role || "user";
+  const isVendor = typeof userOrRole === "object" ? Boolean(userOrRole?.isVendor || userOrRole?.vendorId) : false;
+  if (lower.includes("3002") || lower.includes("admin.")) {
+    return ADMIN_ROLES.includes(role);
+  }
+  if (lower.includes("3001") || lower.includes("vendor.")) {
+    return role === "vendor" || isVendor;
+  }
+  if (lower.includes("3000") || lower.includes("trivllo.com") && !lower.includes("admin.") && !lower.includes("vendor.")) {
+    return role !== "vendor" && !isVendor;
+  }
+  return true;
+}
+async function resolveUserFromBearerToken(token) {
+  if (!token || token === "better-auth-session") return null;
   try {
-    let token;
-    if (req.headers.authorization?.startsWith("Bearer")) {
-      token = req.headers.authorization.split(" ")[1];
-    }
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "Not authorized, no token provided"
+    const db2 = mongoose15.connection.db;
+    if (db2) {
+      const sessionDoc = await db2.collection("session").findOne({
+        token,
+        expiresAt: { $gt: /* @__PURE__ */ new Date() }
       });
-    }
-    const decoded = jwt3.verify(token, process.env.JWT_ACCESS_SECRET);
-    const currentUser = await auth_model_default.findById(decoded.id);
-    if (!currentUser) {
-      return res.status(401).json({
-        success: false,
-        message: "The user belonging to this token no longer exists"
-      });
-    }
-    req.user = currentUser;
-    req.vendorId = decoded.vendorId || null;
-    if (!req.vendorId && (currentUser.role === "vendor" || currentUser.isVendor)) {
-      const vendor = await vendor_model_default.findOne({ userId: currentUser._id }).select("_id");
-      if (vendor) {
-        req.vendorId = vendor._id;
+      if (sessionDoc?.userId) {
+        let user = await auth_model_default.findById(sessionDoc.userId);
+        if (!user && mongoose15.isValidObjectId(sessionDoc.userId)) {
+          user = await auth_model_default.findById(new mongoose15.Types.ObjectId(sessionDoc.userId));
+        }
+        if (user) return user;
       }
     }
-    next();
-  } catch (error) {
-    logger_default.error("Auth Middleware Error:", error.message);
-    const message = error.name === "TokenExpiredError" ? "Token expired, please login again" : "Invalid token, authorization denied";
+  } catch (err) {
+    logger_default.debug(`Bearer session lookup failed: ${err?.message}`);
+  }
+  try {
+    const decoded = jwt3.verify(token, process.env.JWT_ACCESS_SECRET);
+    if (decoded?.id) {
+      const user = await auth_model_default.findById(decoded.id);
+      if (user) return user;
+    }
+  } catch (jwtErr) {
+  }
+  return null;
+}
+var betterAuthProtect = async (req, res, next) => {
+  try {
+    const origin = (req.headers.origin || req.headers.referer || "").toLowerCase();
+    let bearerToken;
+    if (req.headers.authorization?.startsWith("Bearer ")) {
+      bearerToken = req.headers.authorization.split(" ")[1]?.trim();
+    }
+    if (bearerToken && bearerToken !== "better-auth-session") {
+      const bearerUser = await resolveUserFromBearerToken(bearerToken);
+      if (bearerUser) {
+        if (!isRoleAllowedForOrigin(bearerUser, origin)) {
+          return res.status(403).json({
+            success: false,
+            message: "Access denied. Insufficient portal permissions."
+          });
+        }
+        req.user = bearerUser;
+        req.vendorId = null;
+        if (bearerUser.role === "vendor" || bearerUser.isVendor) {
+          const vendor = await vendor_model_default.findOne({ userId: bearerUser._id }).select("_id");
+          if (vendor) req.vendorId = vendor._id;
+        }
+        return next();
+      }
+    }
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers)
+    });
+    if (session && session.user) {
+      if (!isRoleAllowedForOrigin(session.user, origin)) {
+        return res.status(401).json({
+          success: false,
+          message: "Session is not authorized for this portal"
+        });
+      }
+      let currentUser = await auth_model_default.findById(session.user.id);
+      if (!currentUser && session.user.email) {
+        currentUser = await auth_model_default.findOne({ email: session.user.email });
+      }
+      if (currentUser) {
+        req.user = currentUser;
+      } else {
+        req.user = {
+          ...session.user,
+          _id: session.user.id,
+          id: session.user.id,
+          email: session.user.email,
+          role: session.user.role || "user",
+          isVendor: session.user.isVendor || false,
+          firstName: session.user.firstName || session.user.name?.split(" ")[0] || "",
+          lastName: session.user.lastName || session.user.name?.split(" ").slice(1).join(" ") || "",
+          avatar: session.user.image || session.user.avatar
+        };
+      }
+      req.vendorId = null;
+      if (req.user.role === "vendor" || req.user.isVendor) {
+        let vendor = await vendor_model_default.findOne({
+          userId: req.user._id || req.user.id
+        }).select("_id");
+        if (vendor) {
+          req.vendorId = vendor._id;
+        }
+      }
+      return next();
+    }
     return res.status(401).json({
       success: false,
-      message
+      message: "Not authorized, no valid session or token provided"
+    });
+  } catch (error) {
+    logger_default.error("Auth Middleware Error:", error.message);
+    return res.status(401).json({
+      success: false,
+      message: "Invalid session or token, authorization denied"
     });
   }
 };
-var optionalProtect = async (req, res, next) => {
+var betterAuthOptionalProtect = async (req, _res, next) => {
   try {
-    let token;
-    if (req.headers.authorization?.startsWith("Bearer")) {
-      token = req.headers.authorization.split(" ")[1];
+    const origin = (req.headers.origin || req.headers.referer || "").toLowerCase();
+    let bearerToken;
+    if (req.headers.authorization?.startsWith("Bearer ")) {
+      bearerToken = req.headers.authorization.split(" ")[1]?.trim();
     }
-    if (!token) {
+    if (bearerToken && bearerToken !== "better-auth-session") {
+      const bearerUser = await resolveUserFromBearerToken(bearerToken);
+      if (bearerUser && isRoleAllowedForOrigin(bearerUser, origin)) {
+        req.user = bearerUser;
+        return next();
+      }
+    }
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers)
+    });
+    if (session && session.user) {
+      if (!isRoleAllowedForOrigin(session.user, origin)) {
+        return next();
+      }
+      let currentUser = await auth_model_default.findById(session.user.id);
+      if (!currentUser && session.user.email) {
+        currentUser = await auth_model_default.findOne({ email: session.user.email });
+      }
+      if (currentUser) {
+        req.user = currentUser;
+      } else {
+        req.user = {
+          ...session.user,
+          _id: session.user.id,
+          id: session.user.id,
+          email: session.user.email,
+          role: session.user.role || "user",
+          isVendor: session.user.isVendor || false
+        };
+      }
       return next();
-    }
-    const decoded = jwt3.verify(token, process.env.JWT_ACCESS_SECRET);
-    const currentUser = await auth_model_default.findById(decoded.id);
-    if (currentUser) {
-      req.user = currentUser;
     }
     next();
   } catch (error) {
     next();
   }
 };
-
-// src/shared/config/passport.ts
-import fs from "fs";
-import passport from "passport";
-import {
-  Strategy as GoogleStrategy
-} from "passport-google-oauth20";
-import {
-  Strategy as FacebookStrategy
-} from "passport-facebook";
-import AppleStrategy from "passport-apple";
-if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
-  try {
-    passport.use(
-      new GoogleStrategy(
-        {
-          clientID: process.env.GOOGLE_CLIENT_ID,
-          clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-          callbackURL: process.env.GOOGLE_CALLBACK_URL || "/api/v1/auth/google/callback"
-        },
-        async (_accessToken, _refreshToken, profile, done) => {
-          try {
-            const email = profile.emails?.[0]?.value;
-            if (!email)
-              return done(new Error("Email not found from Google"), false);
-            let user = await auth_model_default.findOne({ email });
-            if (!user) {
-              user = await auth_model_default.create({
-                email,
-                firstName: profile.name?.givenName,
-                lastName: profile.name?.familyName,
-                avatar: profile.photos?.[0]?.value,
-                providers: {
-                  google: { id: profile.id, email },
-                  local: { isVerified: true }
-                }
-              });
-            }
-            return done(null, user);
-          } catch (err) {
-            logger_default.error(err);
-            return done(err, false);
-          }
-        }
-      )
-    );
-  } catch (err) {
-    logger_default.warn("Could not initialize Google OAuth strategy:", err);
-  }
-}
-if (process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET && process.env.FACEBOOK_APP_ID !== "your_facebook_app_id") {
-  try {
-    passport.use(
-      new FacebookStrategy(
-        {
-          clientID: process.env.FACEBOOK_APP_ID,
-          clientSecret: process.env.FACEBOOK_APP_SECRET,
-          callbackURL: process.env.FACEBOOK_CALLBACK_URL || "/api/v1/auth/facebook/callback",
-          profileFields: ["id", "emails", "name", "photos"]
-        },
-        async (_accessToken, _refreshToken, profile, done) => {
-          try {
-            const email = profile.emails?.[0]?.value;
-            if (!email)
-              return done(new Error("Email not found from Facebook"), false);
-            let user = await auth_model_default.findOne({ email });
-            if (!user) {
-              user = await auth_model_default.create({
-                email,
-                firstName: profile.name?.givenName,
-                lastName: profile.name?.familyName,
-                providers: {
-                  facebook: { id: profile.id, email },
-                  local: { isVerified: true }
-                }
-              });
-            }
-            return done(null, user);
-          } catch (err) {
-            logger_default.error(err);
-            return done(err, false);
-          }
-        }
-      )
-    );
-  } catch (err) {
-    logger_default.warn("Could not initialize Facebook OAuth strategy:", err);
-  }
-}
-if (process.env.APPLE_CLIENT_ID && process.env.APPLE_CLIENT_ID !== "your_apple_service_id" && process.env.APPLE_PRIVATE_KEY_PATH && fs.existsSync(process.env.APPLE_PRIVATE_KEY_PATH)) {
-  try {
-    passport.use(
-      new AppleStrategy(
-        {
-          clientID: process.env.APPLE_CLIENT_ID,
-          teamID: process.env.APPLE_TEAM_ID || "",
-          keyID: process.env.APPLE_KEY_ID || "",
-          privateKeyLocation: process.env.APPLE_PRIVATE_KEY_PATH,
-          callbackURL: process.env.APPLE_CALLBACK_URL || "/api/v1/auth/apple/callback",
-          passReqToCallback: true
-        },
-        async (req, _accessToken, _refreshToken, _idToken, profile, done) => {
-          try {
-            const email = profile?.email || req.body?.email;
-            if (!email) {
-              return done(new Error("Email not provided by Apple"), false);
-            }
-            let user = await auth_model_default.findOne({ email });
-            if (!user) {
-              user = await auth_model_default.create({
-                email,
-                providers: {
-                  apple: { id: profile?.sub || profile?.user, email },
-                  local: { isVerified: true }
-                }
-              });
-            }
-            return done(null, user);
-          } catch (err) {
-            logger_default.error(err);
-            return done(err, false);
-          }
-        }
-      )
-    );
-  } catch (err) {
-    logger_default.warn("Could not initialize Apple OAuth strategy:", err);
-  }
-}
-var passport_default = passport;
 
 // src/modules/auth/auth.routes.ts
 import rateLimit from "express-rate-limit";
@@ -4026,54 +4440,18 @@ router.post("/login", authLimiter, authController.login);
 router.post("/forgot-password", otpLimiter, authController.forgotPassword);
 router.post("/otp-verify", otpLimiter, authController.otpVerify);
 router.patch("/reset-password", authLimiter, authController.resetPassword);
-router.patch("/change-password", protect, authController.changePassword);
+router.patch("/change-password", betterAuthProtect, authController.changePassword);
 router.post("/email-signup", authController.emailSignup);
 router.post("/email-verify-otp", authController.emailVerifySignupOTP);
 router.post("/email-resend-otp", authController.emailResendOTP);
 router.post("/email-login", authController.emailLogin);
-router.get(
-  "/google",
-  passport_default.authenticate("google", {
-    scope: ["profile", "email"],
-    session: false
-  })
-);
-router.get(
-  "/google/callback",
-  passport_default.authenticate("google", {
-    failureRedirect: `${process.env.FRONTEND_URL}/login`,
-    session: false
-  }),
-  authController.socialAuthSuccess
-);
-router.get(
-  "/facebook",
-  passport_default.authenticate("facebook", {
-    scope: ["email"],
-    session: false
-  })
-);
-router.get(
-  "/facebook/callback",
-  passport_default.authenticate("facebook", {
-    failureRedirect: `${process.env.FRONTEND_URL}/login`,
-    session: false
-  }),
-  authController.socialAuthSuccess
-);
-router.get("/apple", passport_default.authenticate("apple", { session: false }));
-router.post(
-  "/apple/callback",
-  passport_default.authenticate("apple", {
-    failureRedirect: `${process.env.FRONTEND_URL}/login`,
-    session: false
-  }),
-  authController.socialAuthSuccess
-);
 var auth_routes_default = router;
 
 // src/modules/users/user.routes.ts
 import { Router as Router2 } from "express";
+
+// src/modules/users/user.service.ts
+init_logger();
 
 // src/shared/config/cloudinary.ts
 import { v2 as cloudinary } from "cloudinary";
@@ -4187,6 +4565,11 @@ var updateUserProfile = async (userId, updateData) => {
   if (!existingUser) {
     throw new Error("User not found");
   }
+  if (updateData.name && !updateData.firstName) {
+    const parts = updateData.name.trim().split(" ");
+    updateData.firstName = parts[0];
+    updateData.lastName = parts.slice(1).join(" ") || "";
+  }
   const oldAvatar = existingUser.avatar;
   const newAvatar = updateData.avatar;
   const updatedUser = await auth_model_default.findByIdAndUpdate(
@@ -4194,6 +4577,25 @@ var updateUserProfile = async (userId, updateData) => {
     { $set: updateData },
     { new: true, runValidators: true }
   ).select("-otp -otpExpires");
+  try {
+    const mongooseModule = await import("mongoose");
+    const db2 = mongooseModule.default.connection.db;
+    if (db2) {
+      const setFields = { updatedAt: /* @__PURE__ */ new Date() };
+      if (updateData.name || updateData.firstName) {
+        setFields.name = updateData.name || [updateData.firstName, updateData.lastName].filter(Boolean).join(" ");
+      }
+      if (updateData.avatar) {
+        setFields.image = updateData.avatar;
+      }
+      await db2.collection("user").updateOne(
+        { $or: [{ id: userId.toString() }, { _id: userId }] },
+        { $set: setFields }
+      );
+    }
+  } catch (syncErr) {
+    logger_default.debug("Better auth user sync error:", syncErr?.message);
+  }
   if (newAvatar !== void 0 && oldAvatar && oldAvatar !== newAvatar) {
     const oldPublicId = getCloudinaryPublicId(oldAvatar);
     if (oldPublicId) {
@@ -4247,10 +4649,11 @@ var userService = new UserService();
 var user_service_default = userService;
 
 // src/modules/users/user.controller.ts
+init_logger();
 var UserController = class {
   async getMe(req, res) {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?._id || req.user?.id;
       const user = await user_service_default.getUserProfile(userId);
       res.status(200).json({ success: true, data: user });
     } catch (error) {
@@ -4259,7 +4662,7 @@ var UserController = class {
   }
   async updateMe(req, res) {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?._id || req.user?.id;
       const user = await user_service_default.updateUserProfile(userId, req.body);
       if (!user) {
         res.status(404).json({ success: false, message: "User not found" });
@@ -4273,7 +4676,7 @@ var UserController = class {
   }
   async deleteAccountRequest(req, res, next) {
     try {
-      const userId = req.user?.id;
+      const userId = req.user?._id || req.user?.id;
       const result = await user_service_default.deleteAccountRequest(userId, req.body);
       res.status(200).json({
         success: true,
@@ -4289,12 +4692,12 @@ var UserController = class {
 // src/modules/users/user.routes.ts
 var router2 = Router2();
 var userController = new UserController();
-router2.use(protect);
+router2.use(betterAuthProtect);
 router2.get("/me", userController.getMe);
 router2.patch("/update-me", userController.updateMe);
 router2.post(
   "/delete-account-request",
-  protect,
+  betterAuthProtect,
   userController.deleteAccountRequest
 );
 var user_routes_default = router2;
@@ -4303,7 +4706,7 @@ var user_routes_default = router2;
 import { Router as Router3 } from "express";
 
 // src/modules/rooms/roomType.model.ts
-import mongoose13, { Schema as Schema12 } from "mongoose";
+import mongoose16, { Schema as Schema12 } from "mongoose";
 var roomTypeSchema = new Schema12(
   {
     hotelId: {
@@ -4403,14 +4806,14 @@ var roomTypeSchema = new Schema12(
   },
   { timestamps: true }
 );
-var RoomType = mongoose13.model("RoomType", roomTypeSchema);
+var RoomType = mongoose16.model("RoomType", roomTypeSchema);
 var roomType_model_default = RoomType;
 
 // src/modules/hotels/hotel.service.ts
 init_availability_model();
 
 // src/modules/admin/tax/tax.model.ts
-import mongoose15, { Schema as Schema14 } from "mongoose";
+import mongoose18, { Schema as Schema14 } from "mongoose";
 var taxSchema = new Schema14(
   {
     taxPercentage: {
@@ -4436,11 +4839,14 @@ var taxSchema = new Schema14(
   { timestamps: true }
 );
 taxSchema.index({ isActive: 1 });
-var Tax = mongoose15.model("Tax", taxSchema);
+var Tax = mongoose18.model("Tax", taxSchema);
 var tax_model_default = Tax;
 
+// src/modules/hotels/hotel.service.ts
+init_booking_model();
+
 // src/modules/favorites/favorite.model.ts
-import mongoose16, { Schema as Schema15 } from "mongoose";
+import mongoose19, { Schema as Schema15 } from "mongoose";
 var favoriteSchema = new Schema15(
   {
     user: {
@@ -4463,14 +4869,15 @@ var favoriteSchema = new Schema15(
   { timestamps: true }
 );
 favoriteSchema.index({ user: 1, itemId: 1, itemType: 1 }, { unique: true });
-var Favorite = mongoose16.model("Favorite", favoriteSchema);
+var Favorite = mongoose19.model("Favorite", favoriteSchema);
 var favorite_model_default = Favorite;
 
 // src/modules/hotels/hotel.service.ts
 init_review_model();
+init_logger();
 
 // src/modules/popularSections/popularSection.model.ts
-import mongoose18, { Schema as Schema17 } from "mongoose";
+import mongoose21, { Schema as Schema17 } from "mongoose";
 var popularSectionSchema = new Schema17(
   {
     tagline: {
@@ -4511,7 +4918,7 @@ var popularSectionSchema = new Schema17(
   { timestamps: true }
 );
 popularSectionSchema.index({ category: 1, isActive: 1, order: 1 });
-var PopularSection = mongoose18.models.PopularSection || mongoose18.model("PopularSection", popularSectionSchema);
+var PopularSection = mongoose21.models.PopularSection || mongoose21.model("PopularSection", popularSectionSchema);
 var popularSection_model_default = PopularSection;
 
 // src/modules/popularSections/popularSection.service.ts
@@ -6386,6 +6793,8 @@ var hotelService = new HotelService();
 var hotel_service_default = hotelService;
 
 // src/modules/hotels/hotel.controller.ts
+init_logger();
+init_vendor_model();
 var HotelController = class {
   /**
    * Create or update hotel details for vendor onboarding step 4
@@ -6629,21 +7038,24 @@ var getRankedHotels2 = hotelController.getRankedHotels.bind(hotelController);
 // src/modules/hotels/hotel.routes.ts
 var router3 = Router3();
 var hotelController2 = new HotelController();
-router3.get("/", optionalProtect, hotelController2.getHotels);
-router3.get("/home", optionalProtect, hotelController2.getHomeHotels);
+router3.get("/", betterAuthOptionalProtect, hotelController2.getHotels);
+router3.get("/home", betterAuthOptionalProtect, hotelController2.getHomeHotels);
 router3.get("/suggestions", hotelController2.getSuggestions);
-router3.get("/search", optionalProtect, hotelController2.searchHotels);
+router3.get("/search", betterAuthOptionalProtect, hotelController2.searchHotels);
 router3.get("/nearby", hotelController2.getNearbyHotels);
 router3.get("/ranked", hotelController2.getRankedHotels);
-router3.get("/:id", optionalProtect, hotelController2.getHotelDetails);
+router3.get("/:id", betterAuthOptionalProtect, hotelController2.getHotelDetails);
 router3.get("/:id/availability", hotelController2.getHotelAvailability);
 var hotel_routes_default = router3;
 
 // src/modules/rooms/room.routes.ts
 import { Router as Router4 } from "express";
 
+// src/modules/rooms/room.controller.ts
+init_vendor_model();
+
 // src/modules/rooms/room.model.ts
-import mongoose19, { Schema as Schema18 } from "mongoose";
+import mongoose22, { Schema as Schema18 } from "mongoose";
 var roomSchema = new Schema18(
   {
     hotelId: {
@@ -6674,11 +7086,12 @@ var roomSchema = new Schema18(
   },
   { timestamps: true }
 );
-var Room = mongoose19.model("Room", roomSchema);
+var Room = mongoose22.model("Room", roomSchema);
 var room_model_default = Room;
 
 // src/modules/rooms/room.service.ts
-import mongoose20 from "mongoose";
+init_logger();
+import mongoose23 from "mongoose";
 var createRoom = async (roomData) => {
   try {
     return await room_model_default.create(roomData);
@@ -6688,7 +7101,7 @@ var createRoom = async (roomData) => {
   }
 };
 var getRoomsByHotel = async (hotelId) => {
-  if (!mongoose20.Types.ObjectId.isValid(hotelId)) {
+  if (!mongoose23.Types.ObjectId.isValid(hotelId)) {
     throw new Error("Invalid hotel id");
   }
   try {
@@ -6796,6 +7209,7 @@ var roomService = new RoomService();
 var room_service_default = roomService;
 
 // src/modules/rooms/room.controller.ts
+init_logger();
 var RoomController = class {
   async createRoom(req, res, next) {
     try {
@@ -6850,7 +7264,7 @@ var authorize = (...roles) => {
   return (req, res, next) => {
     const authReq = req;
     const userRole = authReq.user?.role;
-    const isAuthorized = !!userRole && (userRole === "super_admin" || roles.includes(userRole) || roles.includes("admin") && (userRole === "admin" || userRole === "super_admin"));
+    const isAuthorized = !!userRole && (userRole === "super_admin" || roles.includes(userRole) || roles.includes("admin") && (userRole === "admin" || userRole === "super_admin")) || roles.includes("vendor") && (userRole === "vendor" || authReq.user?.isVendor || Boolean(authReq.vendorId));
     if (!isAuthorized) {
       res.status(403).json({
         message: `Role (${userRole || "unknown"}) is not allowed to access this resource`
@@ -6864,7 +7278,7 @@ var authorize = (...roles) => {
 // src/modules/rooms/room.routes.ts
 var router4 = Router4();
 var roomController = new RoomController();
-router4.use(protect);
+router4.use(betterAuthProtect);
 router4.post("/", authorize("vendor"), roomController.createRoom);
 router4.get(
   "/hotel/:hotelId",
@@ -6878,11 +7292,14 @@ var room_routes_default = router4;
 import { Router as Router5 } from "express";
 
 // src/modules/rooms/roomType.controller.ts
-import mongoose22 from "mongoose";
+init_vendor_model();
+import mongoose25 from "mongoose";
 
 // src/modules/rooms/roomType.service.ts
-import mongoose21 from "mongoose";
+init_booking_model();
+import mongoose24 from "mongoose";
 init_availability_model();
+init_logger();
 var createRoomType = async (data) => {
   try {
     return await roomType_model_default.create(data);
@@ -6892,7 +7309,7 @@ var createRoomType = async (data) => {
   }
 };
 var getRoomTypesByHotel = async (hotelId) => {
-  if (!mongoose21.Types.ObjectId.isValid(hotelId)) {
+  if (!mongoose24.Types.ObjectId.isValid(hotelId)) {
     throw new Error("Invalid hotel id");
   }
   try {
@@ -6950,7 +7367,7 @@ var updateRoomType = async (roomTypeId, hotelId, updateData) => {
   }
 };
 var getVendorBookingDetail = async (bookingId, vendorId) => {
-  if (!mongoose21.Types.ObjectId.isValid(bookingId)) {
+  if (!mongoose24.Types.ObjectId.isValid(bookingId)) {
     throw new Error("Invalid booking id");
   }
   const hotels = await hotel_model_default.find({ vendorId }, "_id").lean();
@@ -7018,7 +7435,7 @@ var getVendorRoomTypes = async (vendorId, queryParams = {}) => {
     limit = 10,
     search
   } = queryParams;
-  if (!hotelId || !mongoose21.Types.ObjectId.isValid(hotelId)) {
+  if (!hotelId || !mongoose24.Types.ObjectId.isValid(hotelId)) {
     throw new Error("Valid hotelId is required");
   }
   const hotel = await hotel_model_default.findOne({ _id: hotelId, vendorId }).lean();
@@ -7092,7 +7509,7 @@ var getVendorRoomTypes = async (vendorId, queryParams = {}) => {
   };
 };
 var getVendorRoomTypeDetail = async (roomTypeId, vendorId) => {
-  if (!mongoose21.Types.ObjectId.isValid(roomTypeId)) {
+  if (!mongoose24.Types.ObjectId.isValid(roomTypeId)) {
     throw new Error("Invalid roomType id");
   }
   const roomType = await roomType_model_default.findById(roomTypeId).select(
@@ -7194,6 +7611,7 @@ var roomTypeService = new RoomTypeService();
 var roomType_service_default = roomTypeService;
 
 // src/modules/rooms/roomType.controller.ts
+init_logger();
 var RoomTypeController = class {
   async createRoomType(req, res, next) {
     try {
@@ -7217,7 +7635,7 @@ var RoomTypeController = class {
   }
   //roomtype create also rooms create
   async createRoomTypeWithAutoRooms(req, res, next) {
-    const session = await mongoose22.startSession();
+    const session = await mongoose25.startSession();
     session.startTransaction();
     try {
       const vendor = await vendor_model_default.findOne({ userId: req.user._id });
@@ -7321,7 +7739,7 @@ var RoomTypeController = class {
 // src/modules/rooms/roomType.routes.ts
 var router5 = Router5();
 var controller = new RoomTypeController();
-router5.use(protect);
+router5.use(betterAuthProtect);
 router5.post("/", authorize("vendor"), controller.createRoomType);
 router5.post(
   "/auto",
@@ -7336,8 +7754,10 @@ var roomType_routes_default = router5;
 import { Router as Router6 } from "express";
 
 // src/modules/availability/availability.service.ts
-import mongoose23 from "mongoose";
+init_vendor_model();
 init_availability_model();
+import mongoose26 from "mongoose";
+init_logger();
 var upsertAvailability = async (data) => {
   try {
     const { roomTypeId, date, availableRooms, priceOverride } = data;
@@ -7361,7 +7781,7 @@ var upsertAvailability = async (data) => {
   }
 };
 var getAvailabilityForRange = async (roomTypeId, startDate, endDate) => {
-  if (!mongoose23.Types.ObjectId.isValid(roomTypeId)) {
+  if (!mongoose26.Types.ObjectId.isValid(roomTypeId)) {
     throw new Error("Invalid roomType id");
   }
   try {
@@ -7401,7 +7821,7 @@ var decreaseAvailability = async (roomTypeId, date, qty = 1) => {
 };
 var getVendorRoomTypes2 = async (userId, hotelId) => {
   try {
-    if (!mongoose23.Types.ObjectId.isValid(hotelId)) {
+    if (!mongoose26.Types.ObjectId.isValid(hotelId)) {
       throw new Error("Invalid hotel ID");
     }
     const vendor = await vendor_model_default.findOne({ userId }).lean();
@@ -7428,7 +7848,7 @@ var getVendorRoomTypes2 = async (userId, hotelId) => {
 };
 var getRoomTypeCalendar = async (userId, roomTypeId, month, year) => {
   try {
-    if (!mongoose23.Types.ObjectId.isValid(roomTypeId)) {
+    if (!mongoose26.Types.ObjectId.isValid(roomTypeId)) {
       throw new Error("Invalid room type ID");
     }
     if (!month || !year) {
@@ -7493,7 +7913,7 @@ var getRoomTypeCalendar = async (userId, roomTypeId, month, year) => {
 };
 var updateRoomTypeCalendar = async (userId, roomTypeId, date, blockedRooms, priceOverride) => {
   try {
-    if (!mongoose23.Types.ObjectId.isValid(roomTypeId)) {
+    if (!mongoose26.Types.ObjectId.isValid(roomTypeId)) {
       throw new Error("Invalid room type ID");
     }
     if (!date) throw new Error("Date is required");
@@ -7655,6 +8075,8 @@ var availabilityService = new AvailabilityService();
 var availability_service_default = availabilityService;
 
 // src/modules/availability/availability.controller.ts
+init_vendor_model();
+init_logger();
 var AvailabilityController = class {
   //Vendor: Set availability for a date
   async setAvailability(req, res, next) {
@@ -7793,29 +8215,29 @@ var AvailabilityController = class {
 var router6 = Router6();
 var availabilityController = new AvailabilityController();
 router6.get("/", availabilityController.getAvailability);
-router6.use(protect);
+router6.use(betterAuthProtect);
 router6.post("/", authorize("vendor"), availabilityController.setAvailability);
 router6.get(
   "/:hotelId/room-types",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   availabilityController.getVendorRoomTypes
 );
 router6.get(
   "/:roomTypeId/calendar",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   availabilityController.getRoomTypeCalendar
 );
 router6.patch(
   "/:roomTypeId/calendar",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   availabilityController.updateRoomTypeCalendar
 );
 router6.delete(
   "/:roomTypeId/calendar",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   availabilityController.resetRoomTypeCalendar
 );
@@ -7824,9 +8246,14 @@ var availability_routes_default = router6;
 // src/modules/vendors/vendor.routes.ts
 import { Router as Router7 } from "express";
 
+// src/modules/vendors/vendor.controller.ts
+init_vendor_model();
+
 // src/modules/bookings/booking.service.ts
+init_booking_model();
 init_availability_model();
-import mongoose24 from "mongoose";
+init_logger();
+import mongoose27 from "mongoose";
 
 // trivllo.json
 var trivllo_default = {
@@ -7852,6 +8279,9 @@ var trivllo_default = {
   }
 };
 
+// src/modules/bookings/booking.service.ts
+init_payment_model();
+
 // src/shared/config/razorpay.ts
 import Razorpay from "razorpay";
 var razorpay = new Razorpay({
@@ -7863,9 +8293,10 @@ var razorpay_default = razorpay;
 // src/modules/bookings/booking.service.ts
 import crypto2 from "crypto";
 import path from "path";
-import fs2 from "fs";
+import fs from "fs";
 import PDFDocument from "pdfkit";
 import { fileURLToPath } from "url";
+init_booking_model2();
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path.dirname(__filename);
 async function restoreAvailability(booking, session) {
@@ -7910,7 +8341,7 @@ async function processRefund(booking, session) {
   await payment.save({ session });
 }
 var createBooking = async (data, userId) => {
-  const session = await mongoose24.startSession();
+  const session = await mongoose27.startSession();
   session.startTransaction();
   try {
     const {
@@ -8328,7 +8759,7 @@ var userInvoiceDownload = async (booking, res) => {
     path.join(process.cwd(), "../vendor/public/logo.png"),
     path.join(process.cwd(), "../admin/public/logo.png")
   ];
-  const logoPath = logoCandidates.find((p) => fs2.existsSync(p));
+  const logoPath = logoCandidates.find((p) => fs.existsSync(p));
   if (logoPath) {
     try {
       doc.image(logoPath, 50, 48, { fit: [140, 50] });
@@ -8507,7 +8938,7 @@ var getRefundPreview = async (bookingId, userId) => {
   }
 };
 var cancelBooking = async (bookingId, userId, reason) => {
-  const session = await mongoose24.startSession();
+  const session = await mongoose27.startSession();
   session.startTransaction();
   try {
     const booking = await booking_model_default.findOne({
@@ -8575,7 +9006,7 @@ var cancelBooking = async (bookingId, userId, reason) => {
   }
 };
 var adminHandleRefund = async (bookingId, action) => {
-  const session = await mongoose24.startSession();
+  const session = await mongoose27.startSession();
   session.startTransaction();
   try {
     const booking = await booking_model_default.findById(bookingId).session(session);
@@ -8620,7 +9051,7 @@ var getVendorBookings = async (vendorId, queryParams, activeHotelId) => {
   const skip = (page - 1) * limit;
   let hotelIds = [];
   const targetHotelId = hotelId || activeHotelId;
-  if (targetHotelId && mongoose24.Types.ObjectId.isValid(targetHotelId)) {
+  if (targetHotelId && mongoose27.Types.ObjectId.isValid(targetHotelId)) {
     const activeHotel = await hotel_model_default.findOne({ _id: targetHotelId, vendorId }, "_id").lean();
     if (activeHotel) {
       hotelIds = [activeHotel._id];
@@ -8737,7 +9168,7 @@ var getVendorInvoices = async (vendorId, queryParams) => {
   };
 };
 var generateInvoicePdf = async (bookingId, vendorId, res) => {
-  if (!mongoose24.Types.ObjectId.isValid(bookingId)) {
+  if (!mongoose27.Types.ObjectId.isValid(bookingId)) {
     throw new Error("Invalid booking id");
   }
   const booking = await booking_model_default.findById(bookingId).populate({
@@ -8866,7 +9297,7 @@ var generateInvoicePdf = async (bookingId, vendorId, res) => {
 };
 var getVendorDashboard = async (vendorId, reservationDays = 7, revenueMonths = 6, activeHotelId) => {
   let hotelIds = [];
-  if (activeHotelId && mongoose24.Types.ObjectId.isValid(activeHotelId)) {
+  if (activeHotelId && mongoose27.Types.ObjectId.isValid(activeHotelId)) {
     const activeHotel = await hotel_model_default.findOne({ _id: activeHotelId, vendorId }, "_id").lean();
     if (activeHotel) {
       hotelIds = [activeHotel._id];
@@ -8908,7 +9339,7 @@ var getVendorDashboard = async (vendorId, reservationDays = 7, revenueMonths = 6
   ] = await Promise.all([
     booking_model_default.countDocuments({
       hotelId: { $in: hotelIds },
-      createdAt: { $gte: today }
+      status: { $ne: "cancelled" }
     }),
     booking_model_default.countDocuments({
       hotelId: { $in: hotelIds },
@@ -8930,14 +9361,28 @@ var getVendorDashboard = async (vendorId, reservationDays = 7, revenueMonths = 6
       {
         $match: {
           hotelId: { $in: hotelIds },
-          paymentStatus: "paid",
-          createdAt: { $gte: startOfMonth }
+          status: { $ne: "cancelled" },
+          $or: [
+            { paymentStatus: "paid" },
+            { status: { $in: ["confirmed", "checked_in", "staying", "checked_out"] } }
+          ]
         }
       },
       {
         $group: {
           _id: null,
-          total: { $sum: "$totalAmount" }
+          total: {
+            $sum: {
+              $subtract: [
+                "$totalAmount",
+                { $ifNull: ["$taxAmount", { $ifNull: ["$totalTax", 0] }] }
+              ]
+            }
+          },
+          grossTotal: { $sum: "$totalAmount" },
+          taxTotal: {
+            $sum: { $ifNull: ["$taxAmount", { $ifNull: ["$totalTax", 0] }] }
+          }
         }
       }
     ]),
@@ -8973,7 +9418,14 @@ var getVendorDashboard = async (vendorId, reservationDays = 7, revenueMonths = 6
             year: { $year: "$createdAt" },
             month: { $month: "$createdAt" }
           },
-          revenue: { $sum: "$totalAmount" }
+          revenue: {
+            $sum: {
+              $subtract: [
+                "$totalAmount",
+                { $ifNull: ["$taxAmount", { $ifNull: ["$totalTax", 0] }] }
+              ]
+            }
+          }
         }
       }
     ]),
@@ -9014,7 +9466,9 @@ var getVendorDashboard = async (vendorId, reservationDays = 7, revenueMonths = 6
       "bookingReference primaryGuest roomTypeId roomNumber checkIn checkOut status createdAt"
     ).populate("roomTypeId", "name").sort({ createdAt: -1 }).limit(10).lean()
   ]);
-  const totalRevenue = totalRevenueAgg[0]?.total || 0;
+  const totalRevenue = Number((totalRevenueAgg[0]?.total || 0).toFixed(2));
+  const grossRevenue = Number((totalRevenueAgg[0]?.grossTotal || 0).toFixed(2));
+  const taxDeducted = Number((totalRevenueAgg[0]?.taxTotal || 0).toFixed(2));
   const roomTypesTotal = roomTypeTotalAgg[0]?.total;
   let totalRooms = typeof roomTypesTotal === "number" && roomTypesTotal > 0 ? roomTypesTotal : await room_model_default.countDocuments({ hotelId: { $in: hotelIds } });
   const availableRooms = Math.max(0, totalRooms - occupiedRooms);
@@ -9063,7 +9517,9 @@ var getVendorDashboard = async (vendorId, reservationDays = 7, revenueMonths = 6
       newBookings,
       todayCheckIns,
       todayCheckOuts,
-      totalRevenue
+      totalRevenue,
+      grossRevenue,
+      taxDeducted
     },
     roomSummary: {
       totalRooms,
@@ -9076,7 +9532,7 @@ var getVendorDashboard = async (vendorId, reservationDays = 7, revenueMonths = 6
   };
 };
 var validateOwnership = async (bookingId, vendorId) => {
-  if (!mongoose24.Types.ObjectId.isValid(bookingId)) {
+  if (!mongoose27.Types.ObjectId.isValid(bookingId)) {
     throw new Error("Invalid booking id");
   }
   const booking = await booking_model_default.findById(bookingId);
@@ -9150,7 +9606,7 @@ var markBookingStaying = async (bookingId, vendorId) => {
   return booking;
 };
 var checkOutBooking = async (bookingId, vendorId, forceEarlyCheckout) => {
-  const session = await mongoose24.startSession();
+  const session = await mongoose27.startSession();
   session.startTransaction();
   try {
     const booking = await validateOwnership(bookingId, vendorId);
@@ -9249,8 +9705,11 @@ var booking_service = {
 };
 var booking_service_default = booking_service;
 
+// src/modules/vendors/vendor.service.ts
+init_vendor_model();
+
 // src/modules/vendorBank/bank.model.ts
-import mongoose25, { Schema as Schema19 } from "mongoose";
+import mongoose28, { Schema as Schema19 } from "mongoose";
 
 // src/shared/utils/encryption.ts
 import crypto3 from "crypto";
@@ -9373,7 +9832,7 @@ vendorBankSchema.post("find", function(docs) {
     }
   });
 });
-var VendorBank = mongoose25.model("VendorBank", vendorBankSchema);
+var VendorBank = mongoose28.model("VendorBank", vendorBankSchema);
 var bank_model_default = VendorBank;
 
 // src/modules/vendors/vendor.service.ts
@@ -9383,7 +9842,7 @@ init_service_model();
 init_tourService_model();
 
 // src/modules/admin/promotion/promotion.model.ts
-import mongoose30, { Schema as Schema24 } from "mongoose";
+import mongoose33, { Schema as Schema24 } from "mongoose";
 var promotionSchema = new Schema24(
   {
     vendorId: {
@@ -9447,10 +9906,11 @@ var promotionSchema = new Schema24(
 );
 promotionSchema.index({ vendorId: 1, status: 1 });
 promotionSchema.index({ serviceId: 1, status: 1 });
-var Promotion = mongoose30.model("Promotion", promotionSchema);
+var Promotion = mongoose33.model("Promotion", promotionSchema);
 var promotion_model_default = Promotion;
 
 // src/modules/vendors/vendor.service.ts
+init_logger();
 var SERVICE_MODELS = {
   hotel: hotel_model_default,
   cab: cab_model_default,
@@ -10230,6 +10690,7 @@ var vendorService = new VendorService();
 var vendor_service_default = vendorService;
 
 // src/modules/vendors/vendor.controller.ts
+init_logger();
 var SERVICE_MODELS2 = {
   hotel: hotel_model_default,
   tour: tour_model_default,
@@ -10745,6 +11206,8 @@ var getPropertySettings2 = vendorController.getPropertySettings.bind(vendorContr
 var updatePropertySettings2 = vendorController.updatePropertySettings.bind(vendorController);
 
 // src/modules/bookings/booking.controller.ts
+init_booking_model();
+init_logger();
 var BookingController = class {
   //Create Booking
   async createBooking(req, res, next) {
@@ -10878,8 +11341,11 @@ var BookingController = class {
   }
 };
 
+// src/modules/task/task.controller.ts
+init_vendor_model();
+
 // src/modules/task/task.model.ts
-import mongoose31, { Schema as Schema25 } from "mongoose";
+import mongoose34, { Schema as Schema25 } from "mongoose";
 var taskSchema = new Schema25(
   {
     vendorId: {
@@ -10915,11 +11381,11 @@ var taskSchema = new Schema25(
   { timestamps: true }
 );
 taskSchema.index({ vendorId: 1, status: 1 });
-var Task = mongoose31.model("Task", taskSchema);
+var Task = mongoose34.model("Task", taskSchema);
 var task_model_default = Task;
 
 // src/modules/task/task.service.ts
-import mongoose32 from "mongoose";
+import mongoose35 from "mongoose";
 var getTasks = async (vendorId, query = {}) => {
   const { page = 1, limit = 10, status } = query;
   const filter = { vendorId };
@@ -10938,7 +11404,7 @@ var createTask = async (vendorId, data) => {
   return await task_model_default.create({ ...data, vendorId });
 };
 var updateTask = async (taskId, vendorId, data) => {
-  if (!mongoose32.Types.ObjectId.isValid(taskId)) {
+  if (!mongoose35.Types.ObjectId.isValid(taskId)) {
     throw new Error("Invalid task id");
   }
   const task = await task_model_default.findOneAndUpdate({ _id: taskId, vendorId }, data, {
@@ -11037,148 +11503,148 @@ var hotelController3 = new HotelController();
 var taskController = new TaskController();
 router7.post(
   "/register",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.createVendorProfile
 );
-router7.get("/me", protect, authorize("vendor"), vendorController2.getVendorMe);
+router7.get("/me", betterAuthProtect, authorize("vendor"), vendorController2.getVendorMe);
 router7.patch(
   "/logo",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.updateVendorLogo
 );
 router7.patch(
   "/advertisement-image",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.updateAdvertisementImage
 );
 router7.get(
   "/property-settings",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.getPropertySettings
 );
 router7.patch(
   "/property-settings",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.updatePropertySettings
 );
 router7.get(
   "/my-listing",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.getVendorMyListing
 );
 router7.get(
   "/bookings",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.getVendorBookings
 );
 router7.get(
   "/bookings/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.getVendorBookingDetail
 );
 router7.patch(
   "/bookings/:id/refund",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   bookingController.handleRefund
 );
 router7.get(
   "/room-types",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.getVendorRoomTypes
 );
 router7.get(
   "/room-types/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.getVendorRoomTypeDetail
 );
 router7.post(
   "/hotels",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   hotelController3.createHotel
 );
 router7.post(
   "/submit",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.submitVendor
 );
 router7.patch(
   "/hotels/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   hotelController3.updateHotel
 );
 router7.get(
   "/invoices",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.getVendorInvoices
 );
 router7.get(
   "/invoices/:bookingId/download",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.downloadInvoicePdf
 );
 router7.get(
   "/dashboard",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.getVendorDashboard
 );
 router7.patch(
   "/bookings/:id/check-in",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.checkInBooking
 );
 router7.patch(
   "/bookings/:id/staying",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.markBookingStaying
 );
 router7.patch(
   "/bookings/:id/check-out",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.checkOutBooking
 );
-router7.get("/tasks", protect, authorize("vendor"), taskController.getTasks);
-router7.post("/tasks", protect, authorize("vendor"), taskController.createTask);
+router7.get("/tasks", betterAuthProtect, authorize("vendor"), taskController.getTasks);
+router7.post("/tasks", betterAuthProtect, authorize("vendor"), taskController.createTask);
 router7.patch(
   "/tasks/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   taskController.updateTask
 );
 router7.delete(
   "/tasks/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   taskController.deleteTask
 );
 router7.post(
   "/promotions/apply",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.applyForPromotion
 );
 router7.get(
   "/promotions/my-requests",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorController2.getMyPromotionRequests
 );
@@ -11187,8 +11653,11 @@ var vendor_routes_default = router7;
 // src/modules/policies/policy.routes.ts
 import { Router as Router8 } from "express";
 
+// src/modules/policies/policy.controller.ts
+init_vendor_model();
+
 // src/modules/policies/policy.model.ts
-import mongoose33, { Schema as Schema26 } from "mongoose";
+import mongoose36, { Schema as Schema26 } from "mongoose";
 var policySchema = new Schema26(
   {
     hotelId: {
@@ -11210,10 +11679,11 @@ var policySchema = new Schema26(
   },
   { timestamps: true }
 );
-var HotelPolicy = mongoose33.model("HotelPolicy", policySchema);
+var HotelPolicy = mongoose36.model("HotelPolicy", policySchema);
 var policy_model_default = HotelPolicy;
 
 // src/modules/policies/policy.service.ts
+init_logger();
 var upsertPolicy = async (hotelId, data) => {
   try {
     return await policy_model_default.findOneAndUpdate(
@@ -11247,6 +11717,7 @@ var policyService = new PolicyService();
 var policy_service_default = policyService;
 
 // src/modules/policies/policy.controller.ts
+init_logger();
 var PolicyController = class {
   //Vendor: set policy
   async setPolicy(req, res, next) {
@@ -11288,7 +11759,7 @@ var PolicyController = class {
 var router8 = Router8();
 var controller2 = new PolicyController();
 router8.get("/hotel/:hotelId", controller2.getPolicy);
-router8.use(protect);
+router8.use(betterAuthProtect);
 router8.post("/", authorize("vendor"), controller2.setPolicy);
 var policy_routes_default = router8;
 
@@ -11296,23 +11767,27 @@ var policy_routes_default = router8;
 import { Router as Router9 } from "express";
 var router9 = Router9();
 var bookingController2 = new BookingController();
-router9.post("/", optionalProtect, bookingController2.createBooking);
-router9.get("/my-bookings", protect, authorize("user"), bookingController2.getMyBookings);
-router9.get("/my-bookings/:bookingId/download", optionalProtect, bookingController2.downloadMyInvoice);
-router9.patch("/:id/cancel", protect, authorize("user"), bookingController2.cancelBooking);
-router9.get("/:id/refund-preview", protect, authorize("user"), bookingController2.getRefundPreview);
-router9.get("/:id", protect, authorize("user"), bookingController2.getBookingById);
+router9.post("/", betterAuthOptionalProtect, bookingController2.createBooking);
+router9.get("/my-bookings", betterAuthProtect, authorize("user"), bookingController2.getMyBookings);
+router9.get("/my-bookings/:bookingId/download", betterAuthOptionalProtect, bookingController2.downloadMyInvoice);
+router9.patch("/:id/cancel", betterAuthProtect, authorize("user"), bookingController2.cancelBooking);
+router9.get("/:id/refund-preview", betterAuthProtect, authorize("user"), bookingController2.getRefundPreview);
+router9.get("/:id", betterAuthProtect, authorize("user"), bookingController2.getBookingById);
 var booking_routes_default = router9;
 
 // src/modules/payments/payment.routes.ts
 import { Router as Router10 } from "express";
 
 // src/modules/payments/payment.service.ts
-import mongoose34 from "mongoose";
+import mongoose37 from "mongoose";
 import crypto4 from "crypto";
+init_booking_model();
+init_payment_model();
 init_availability_model();
+init_vendor_model();
+init_logger();
 var verifyPayment = async (data) => {
-  const session = await mongoose34.startSession();
+  const session = await mongoose37.startSession();
   session.startTransaction();
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = data;
@@ -11488,7 +11963,7 @@ var PaymentController = class {
 // src/modules/payments/payment.routes.ts
 var router10 = Router10();
 var paymentController = new PaymentController();
-router10.post("/verify", optionalProtect, paymentController.verifyPayment);
+router10.post("/verify", betterAuthOptionalProtect, paymentController.verifyPayment);
 var payment_routes_default = router10;
 
 // src/modules/reviews/review.routes.ts
@@ -11496,18 +11971,21 @@ import { Router as Router11 } from "express";
 
 // src/modules/reviews/review.service.ts
 init_review_model();
-import mongoose36 from "mongoose";
+import mongoose39 from "mongoose";
+init_booking_model();
 init_service_model();
 init_bikeService_model();
 init_cabService_model();
 init_tourService_model();
+init_booking_model2();
+init_logger();
 
 // src/modules/reviews/helpers/updateCompanyRating.ts
 init_review_model();
-import mongoose35 from "mongoose";
+import mongoose38 from "mongoose";
 var updateCompanyRating = async (companyType, companyId) => {
   try {
-    const companyObjectId = mongoose35.Types.ObjectId.isValid(companyId) ? new mongoose35.Types.ObjectId(companyId) : companyId;
+    const companyObjectId = mongoose38.Types.ObjectId.isValid(companyId) ? new mongoose38.Types.ObjectId(companyId) : companyId;
     const stats = await review_model_default.aggregate([
       {
         $match: {
@@ -11586,13 +12064,13 @@ var getCompanyReviews = async (companyType, companyId, query = {}) => {
     if (!allowedTypes.includes(companyType)) {
       throw new Error("Invalid company type");
     }
-    if (!mongoose36.Types.ObjectId.isValid(companyId)) {
+    if (!mongoose39.Types.ObjectId.isValid(companyId)) {
       throw new Error("Invalid company id");
     }
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 10;
     const skip = (page - 1) * limit;
-    const companyObjectId = mongoose36.Types.ObjectId.isValid(companyId) ? new mongoose36.Types.ObjectId(companyId) : companyId;
+    const companyObjectId = mongoose39.Types.ObjectId.isValid(companyId) ? new mongoose39.Types.ObjectId(companyId) : companyId;
     const matchCompany = {
       companyType,
       $or: [
@@ -11878,7 +12356,7 @@ var getVendorReviews = async (vendorId, query = {}) => {
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 10;
     const skip = (page - 1) * limit;
-    const vendorObjectId = mongoose36.Types.ObjectId.isValid(vendorId) ? new mongoose36.Types.ObjectId(vendorId) : vendorId;
+    const vendorObjectId = mongoose39.Types.ObjectId.isValid(vendorId) ? new mongoose39.Types.ObjectId(vendorId) : vendorId;
     const matchVendor = {
       $or: [
         { vendorId: vendorObjectId },
@@ -11996,6 +12474,7 @@ var reviewService = new ReviewService();
 var review_service_default = reviewService;
 
 // src/modules/reviews/review.controller.ts
+init_logger();
 var ReviewController = class {
   // Public
   async getCompanyReviews(req, res, next) {
@@ -12100,18 +12579,18 @@ var ReviewController = class {
 var router11 = Router11();
 var controller3 = new ReviewController();
 router11.get("/:companyType/:companyId", controller3.getCompanyReviews);
-router11.get("/", protect, controller3.getUserReviews);
-router11.post("/", protect, controller3.createReview);
-router11.put("/:reviewId", protect, controller3.updateReview);
+router11.get("/", betterAuthProtect, controller3.getUserReviews);
+router11.post("/", betterAuthProtect, controller3.createReview);
+router11.put("/:reviewId", betterAuthProtect, controller3.updateReview);
 router11.get(
   "/vendor",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   controller3.getVendorReviews
 );
 router11.post(
   "/vendor/reply/:reviewId",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   controller3.vendorReply
 );
@@ -12260,9 +12739,9 @@ var getFavoritesSummary = async (userId) => {
   }
   const coverImages = [];
   for (const fav of favorites) {
-    const Model38 = SERVICE_MODELS3[fav.itemType];
-    if (!Model38) continue;
-    const item = await Model38.findById(fav.itemId).select("images").lean();
+    const Model41 = SERVICE_MODELS3[fav.itemType];
+    if (!Model41) continue;
+    const item = await Model41.findById(fav.itemId).select("images").lean();
     if (!item) continue;
     const thumbnail = getThumbnail(item, fav.itemType);
     if (thumbnail) {
@@ -12285,9 +12764,9 @@ var getMyTripFavorites = async (userId, page = 1, limit = 10) => {
   }).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean();
   const results = [];
   for (const fav of favorites) {
-    const Model38 = SERVICE_MODELS3[fav.itemType];
-    if (!Model38) continue;
-    const item = await Model38.findOne({
+    const Model41 = SERVICE_MODELS3[fav.itemType];
+    if (!Model41) continue;
+    const item = await Model41.findOne({
       _id: fav.itemId,
       isActive: true
     }).lean();
@@ -12335,6 +12814,7 @@ var favoriteService = new FavoriteService();
 var favorite_service_default = favoriteService;
 
 // src/modules/favorites/favorite.controller.ts
+init_logger();
 var FavoriteController = class {
   async toggleFavorite(req, res, next) {
     try {
@@ -12406,7 +12886,7 @@ var FavoriteController = class {
 // src/modules/favorites/favorite.routes.ts
 var router13 = Router13();
 var favoriteController = new FavoriteController();
-router13.use(protect);
+router13.use(betterAuthProtect);
 router13.post("/toggle/:serviceType/:itemId", favoriteController.toggleFavorite);
 router13.get("/me", favoriteController.getMyFavorites);
 router13.get("/summary", favoriteController.getFavoritesSummary);
@@ -12416,7 +12896,11 @@ var favorite_routes_default = router13;
 // src/modules/vendorBank/bank.routes.ts
 import { Router as Router14 } from "express";
 
+// src/modules/vendorBank/bank.controller.ts
+init_vendor_model();
+
 // src/modules/vendorBank/bank.service.ts
+init_logger();
 var createBankDetails = async (vendor, bankData) => {
   try {
     if (vendor.isSubmitted && vendor.status !== "rejected") {
@@ -12466,6 +12950,7 @@ var bank_service = {
 var bank_service_default = bank_service;
 
 // src/modules/vendorBank/bank.controller.ts
+init_logger();
 var BankController = class {
   //Create vendor bank details
   async createBankDetails(req, res, next) {
@@ -12497,7 +12982,7 @@ var router14 = Router14();
 var bankController = new BankController();
 router14.post(
   "/",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   bankController.createBankDetails
 );
@@ -12507,7 +12992,7 @@ var bank_routes_default = router14;
 import { Router as Router15 } from "express";
 
 // src/modules/support/support.model.ts
-import mongoose37, { Schema as Schema27 } from "mongoose";
+import mongoose40, { Schema as Schema27 } from "mongoose";
 var messageSchema = new Schema27(
   {
     sender: {
@@ -12584,7 +13069,7 @@ var supportSchema = new Schema27(
   { timestamps: true }
 );
 supportSchema.index({ status: 1, createdAt: -1 });
-var Support = mongoose37.model("Support", supportSchema);
+var Support = mongoose40.model("Support", supportSchema);
 var support_model_default = Support;
 
 // src/modules/support/support.service.ts
@@ -12712,6 +13197,7 @@ var supportService = new SupportService();
 var support_service_default = supportService;
 
 // src/modules/support/support.controller.ts
+init_logger();
 var SupportController = class {
   // Create ticket
   async createTicket(req, res, next) {
@@ -12785,17 +13271,21 @@ var SupportController = class {
 // src/modules/support/support.routes.ts
 var router15 = Router15();
 var supportController = new SupportController();
-router15.get("/", protect, supportController.getMyTickets);
-router15.post("/", protect, supportController.createTicket);
-router15.get("/:ticketId", protect, supportController.getTicketDetail);
-router15.post("/:ticketId/reply", protect, supportController.replyToTicket);
+router15.get("/", betterAuthProtect, supportController.getMyTickets);
+router15.post("/", betterAuthProtect, supportController.createTicket);
+router15.get("/:ticketId", betterAuthProtect, supportController.getTicketDetail);
+router15.post("/:ticketId/reply", betterAuthProtect, supportController.replyToTicket);
 var support_routes_default = router15;
 
 // src/modules/adventure/category/adventure.routes.ts
 import { Router as Router16 } from "express";
 
+// src/modules/adventure/category/adventure.controller.ts
+init_logger();
+init_vendor_model();
+
 // src/modules/adventure/category/adventure.service.ts
-import mongoose38 from "mongoose";
+import mongoose41 from "mongoose";
 init_service_model();
 var attachFavoriteFlag2 = async (items, userId, itemType) => {
   if (!userId || items.length === 0) {
@@ -12932,7 +13422,7 @@ var getAdventures = async (query = {}, userId = null) => {
 };
 var getAdventureDetails = async (id, userId = null) => {
   try {
-    if (!mongoose38.Types.ObjectId.isValid(id)) {
+    if (!mongoose41.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid adventure id");
     }
     const adventure = await adventure_model_default.findOne({
@@ -13135,7 +13625,7 @@ var getVendorAdventures = async (vendorId) => {
 };
 var getVendorAdventureDetails = async (id, vendorId) => {
   try {
-    if (!mongoose38.Types.ObjectId.isValid(id)) {
+    if (!mongoose41.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid adventure id");
     }
     const adventure = await adventure_model_default.findOne({
@@ -13187,7 +13677,7 @@ var getVendorAdventureDetails = async (id, vendorId) => {
 };
 var updateAdventure = async (id, data, vendorId) => {
   try {
-    if (!mongoose38.Types.ObjectId.isValid(id)) {
+    if (!mongoose41.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid adventure id");
     }
     const adventure = await adventure_model_default.findOne({
@@ -13236,7 +13726,7 @@ var updateAdventure = async (id, data, vendorId) => {
 };
 var deleteAdventure = async (id, vendorId) => {
   try {
-    if (!mongoose38.Types.ObjectId.isValid(id)) {
+    if (!mongoose41.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid adventure id");
     }
     const adventure = await adventure_model_default.findOne({
@@ -13421,36 +13911,36 @@ var AdventureController = class {
 // src/modules/adventure/category/adventure.routes.ts
 var router16 = Router16();
 var adventureController = new AdventureController();
-router16.get("/search", optionalProtect, adventureController.searchAdventures);
-router16.get("/", optionalProtect, adventureController.getAdventures);
-router16.get("/:id", optionalProtect, adventureController.getAdventureDetails);
+router16.get("/search", betterAuthOptionalProtect, adventureController.searchAdventures);
+router16.get("/", betterAuthOptionalProtect, adventureController.getAdventures);
+router16.get("/:id", betterAuthOptionalProtect, adventureController.getAdventureDetails);
 router16.post(
   "/vendor/adventures",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   adventureController.createAdventure
 );
 router16.get(
   "/vendor/adventures",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   adventureController.getVendorAdventures
 );
 router16.get(
   "/vendor/adventures/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   adventureController.getVendorAdventureDetails
 );
 router16.put(
   "/vendor/adventures/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   adventureController.updateAdventure
 );
 router16.delete(
   "/vendor/adventures/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   adventureController.deleteAdventure
 );
@@ -13459,9 +13949,12 @@ var adventure_routes_default = router16;
 // src/modules/adventure/service/service.routes.ts
 import { Router as Router17 } from "express";
 
+// src/modules/adventure/service/service.controller.ts
+init_logger();
+
 // src/modules/adventure/service/service.service.ts
 init_service_model();
-import mongoose39 from "mongoose";
+import mongoose42 from "mongoose";
 var checkIsFavorite2 = async (itemId, userId, itemType) => {
   if (!userId || !itemId) return false;
   const fav = await favorite_model_default.findOne({
@@ -13473,7 +13966,7 @@ var checkIsFavorite2 = async (itemId, userId, itemType) => {
 };
 var getServiceDetails = async (id, userId = null) => {
   try {
-    if (!mongoose39.Types.ObjectId.isValid(id)) {
+    if (!mongoose42.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await service_model_default.findOne({
@@ -13587,7 +14080,7 @@ var getVendorServices = async (vendorId) => {
 };
 var getVendorServiceById = async (serviceId, vendorId) => {
   try {
-    if (!mongoose39.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose42.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await service_model_default.findById(serviceId).populate({
@@ -13685,7 +14178,7 @@ var createService = async (data, vendorId) => {
 };
 var updateService = async (id, data, vendorId) => {
   try {
-    if (!mongoose39.Types.ObjectId.isValid(id)) {
+    if (!mongoose42.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await service_model_default.findById(id);
@@ -13744,7 +14237,7 @@ var updateService = async (id, data, vendorId) => {
 };
 var deleteService = async (id, vendorId) => {
   try {
-    if (!mongoose39.Types.ObjectId.isValid(id)) {
+    if (!mongoose42.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await service_model_default.findById(id);
@@ -13777,6 +14270,7 @@ var service_service = {
 var service_service_default = service_service;
 
 // src/modules/adventure/service/service.controller.ts
+init_vendor_model();
 var ServiceController = class {
   async getServiceDetails(req, res, next) {
     try {
@@ -13899,34 +14393,34 @@ var ServiceController = class {
 // src/modules/adventure/service/service.routes.ts
 var router17 = Router17();
 var serviceController = new ServiceController();
-router17.get("/:id", optionalProtect, serviceController.getServiceDetails);
+router17.get("/:id", betterAuthOptionalProtect, serviceController.getServiceDetails);
 router17.post(
   "/vendor/services",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   serviceController.createService
 );
 router17.get(
   "/vendor/services",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   serviceController.getVendorServices
 );
 router17.get(
   "/vendor/services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   serviceController.getVendorServiceById
 );
 router17.put(
   "/vendor/services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   serviceController.updateService
 );
 router17.delete(
   "/vendor/services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   serviceController.deleteService
 );
@@ -13936,6 +14430,7 @@ var service_routes_default = router17;
 import { Router as Router18 } from "express";
 
 // src/modules/cab/company/cab.service.ts
+init_logger();
 var createCabCompany = async (vendor, data) => {
   try {
     if (vendor.isSubmitted && vendor.status !== "rejected") {
@@ -14037,6 +14532,8 @@ var cabCompanyService = new CabCompanyService();
 var cab_service_default = cabCompanyService;
 
 // src/modules/cab/company/cab.controller.ts
+init_vendor_model();
+init_logger();
 var CabController = class {
   async createCabCompany(req, res, next) {
     try {
@@ -14067,7 +14564,7 @@ var router18 = Router18();
 var cabController = new CabController();
 router18.post(
   "/vendor/cabs",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   cabController.createCabCompany
 );
@@ -14078,7 +14575,7 @@ import { Router as Router19 } from "express";
 
 // src/modules/cab/service/cabService.service.ts
 init_cabService_model();
-import mongoose40 from "mongoose";
+import mongoose43 from "mongoose";
 var attachFavoriteFlag3 = async (items, userId, itemType) => {
   if (!userId || items.length === 0) {
     items.forEach((item) => item.isFavorite = false);
@@ -14199,7 +14696,7 @@ var getCabs = async (query, userId = null) => {
 };
 var getCabCompanyDetails = async (id, userId = null) => {
   try {
-    if (!mongoose40.Types.ObjectId.isValid(id)) {
+    if (!mongoose43.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid company id");
     }
     const company = await cab_model_default.findOne({
@@ -14264,7 +14761,7 @@ var getCabCompanyDetails = async (id, userId = null) => {
 };
 var getCabServiceDetails = async (id, userId = null) => {
   try {
-    if (!mongoose40.Types.ObjectId.isValid(id)) {
+    if (!mongoose43.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await cabService_model_default.findOne({
@@ -14343,7 +14840,7 @@ var createCabService = async (data, vendorId) => {
       features = [],
       images = []
     } = data;
-    if (!cabId || !mongoose40.Types.ObjectId.isValid(cabId)) {
+    if (!cabId || !mongoose43.Types.ObjectId.isValid(cabId)) {
       throw new Error("Valid cabId is required");
     }
     if (!title) throw new Error("Title is required");
@@ -14447,7 +14944,7 @@ var getVendorCabServices = async (query = {}, vendorId) => {
 };
 var getVendorCabServiceById = async (serviceId, vendorId) => {
   try {
-    if (!mongoose40.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose43.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await cabService_model_default.findById(serviceId).populate("cab", "name vendorId").lean();
@@ -14493,7 +14990,7 @@ var getVendorCabServiceById = async (serviceId, vendorId) => {
 };
 var updateVendorCabService = async (serviceId, vendorId, data) => {
   try {
-    if (!mongoose40.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose43.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await cabService_model_default.findById(serviceId).populate(
@@ -14543,7 +15040,7 @@ var updateVendorCabService = async (serviceId, vendorId, data) => {
 };
 var deleteVendorCabService = async (serviceId, vendorId) => {
   try {
-    if (!mongoose40.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose43.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await cabService_model_default.findById(serviceId).populate(
@@ -14593,6 +15090,8 @@ var cabServiceService = new CabServiceService();
 var cabService_service_default = cabServiceService;
 
 // src/modules/cab/service/cabService.controller.ts
+init_logger();
+init_vendor_model();
 var CabServiceController = class {
   //user side...
   async getCabs(req, res, next) {
@@ -14739,40 +15238,40 @@ var CabServiceController = class {
 // src/modules/cab/service/cabService.routes.ts
 var router19 = Router19();
 var cabServiceController = new CabServiceController();
-router19.get("/", optionalProtect, cabServiceController.getCabs);
-router19.get("/:id", optionalProtect, cabServiceController.getCabServiceDetails);
+router19.get("/", betterAuthOptionalProtect, cabServiceController.getCabs);
+router19.get("/:id", betterAuthOptionalProtect, cabServiceController.getCabServiceDetails);
 router19.get(
   "/company/:id",
-  optionalProtect,
+  betterAuthOptionalProtect,
   cabServiceController.getCabCompanyDetails
 );
 router19.post(
   "/vendor/cab-services",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   cabServiceController.createCabService
 );
 router19.get(
   "/vendor/cab-services",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   cabServiceController.getVendorCabServices
 );
 router19.get(
   "/vendor/cab-services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   cabServiceController.getVendorCabServiceById
 );
 router19.put(
   "/vendor/cab-services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   cabServiceController.updateVendorCabService
 );
 router19.delete(
   "/vendor/cab-services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   cabServiceController.deleteVendorCabService
 );
@@ -14782,6 +15281,7 @@ var cabService_routes_default = router19;
 import { Router as Router20 } from "express";
 
 // src/modules/bike/company/bike.service.ts
+init_logger();
 var createBikeCompany = async (data, vendor) => {
   try {
     if (vendor.isSubmitted && vendor.status !== "rejected") {
@@ -14883,6 +15383,8 @@ var bike_service = {
 var bike_service_default = bike_service;
 
 // src/modules/bike/company/bike.controller.ts
+init_logger();
+init_vendor_model();
 var BikeController = class {
   async createBikeCompany(req, res, next) {
     try {
@@ -14913,7 +15415,7 @@ var router20 = Router20();
 var bikeController = new BikeController();
 router20.post(
   "/vendor/bikes",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   bikeController.createBikeCompany
 );
@@ -14924,7 +15426,7 @@ import { Router as Router21 } from "express";
 
 // src/modules/bike/service/bikeService.service.ts
 init_bikeService_model();
-import mongoose41 from "mongoose";
+import mongoose44 from "mongoose";
 var attachFavoriteFlag4 = async (items, userId, itemType) => {
   if (!userId || items.length === 0) {
     items.forEach((item) => item.isFavorite = false);
@@ -15040,7 +15542,7 @@ var getBikes = async (query, userId = null) => {
 };
 var getBikeCompanyDetails = async (id, userId = null) => {
   try {
-    if (!mongoose41.Types.ObjectId.isValid(id)) {
+    if (!mongoose44.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid company id");
     }
     const company = await bike_model_default.findOne({
@@ -15111,7 +15613,7 @@ var getBikeCompanyDetails = async (id, userId = null) => {
 };
 var getBikeServiceDetails = async (id, userId = null) => {
   try {
-    if (!mongoose41.Types.ObjectId.isValid(id)) {
+    if (!mongoose44.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await bikeService_model_default.findOne({
@@ -15175,7 +15677,7 @@ var getBikeServiceDetails = async (id, userId = null) => {
 var calculateBikePrice = async (body) => {
   try {
     const { serviceId, startDate, endDate } = body;
-    if (!mongoose41.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose44.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     if (!startDate || !endDate) {
@@ -15238,7 +15740,7 @@ var createBikeService = async (data, vendorId) => {
       meta = {},
       images = []
     } = data;
-    if (!bikeId || !mongoose41.Types.ObjectId.isValid(bikeId)) {
+    if (!bikeId || !mongoose44.Types.ObjectId.isValid(bikeId)) {
       throw new Error("Valid bikeId is required");
     }
     if (!title) throw new Error("Title is required");
@@ -15330,7 +15832,7 @@ var getVendorBikeServices = async (query = {}, vendorId) => {
 };
 var getVendorBikeServiceById = async (serviceId, vendorId) => {
   try {
-    if (!mongoose41.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose44.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await bikeService_model_default.findById(serviceId).populate("bike", "name vendorId").lean();
@@ -15373,7 +15875,7 @@ var getVendorBikeServiceById = async (serviceId, vendorId) => {
 };
 var updateVendorBikeService = async (serviceId, vendorId, data) => {
   try {
-    if (!mongoose41.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose44.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await bikeService_model_default.findById(serviceId).populate(
@@ -15420,7 +15922,7 @@ var updateVendorBikeService = async (serviceId, vendorId, data) => {
 };
 var deleteVendorBikeService = async (serviceId, vendorId) => {
   try {
-    if (!mongoose41.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose44.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await bikeService_model_default.findById(serviceId).populate(
@@ -15454,6 +15956,8 @@ var bikeService_service = {
 var bikeService_service_default = bikeService_service;
 
 // src/modules/bike/service/bikeService.controller.ts
+init_logger();
+init_vendor_model();
 var BikeServiceController = class {
   //user side
   async getBikes(req, res, next) {
@@ -15625,44 +16129,44 @@ var BikeServiceController = class {
 // src/modules/bike/service/bikeService.routes.ts
 var router21 = Router21();
 var bikeServiceController = new BikeServiceController();
-router21.get("/", optionalProtect, bikeServiceController.getBikes);
+router21.get("/", betterAuthOptionalProtect, bikeServiceController.getBikes);
 router21.get(
   "/:id",
-  optionalProtect,
+  betterAuthOptionalProtect,
   bikeServiceController.getBikeServiceDetails
 );
 router21.get(
   "/company/:id",
-  optionalProtect,
+  betterAuthOptionalProtect,
   bikeServiceController.getBikeCompanyDetails
 );
 router21.post(
   "/vendor/bike-services",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   bikeServiceController.createBikeService
 );
 router21.get(
   "/vendor/bike-services",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   bikeServiceController.getVendorBikeServices
 );
 router21.get(
   "/vendor/bike-services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   bikeServiceController.getVendorBikeServiceById
 );
 router21.put(
   "/vendor/bike-services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   bikeServiceController.updateVendorBikeService
 );
 router21.delete(
   "/vendor/bike-services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   bikeServiceController.deleteVendorBikeService
 );
@@ -15671,7 +16175,11 @@ var bikeService_routes_default = router21;
 // src/modules/tour/company/tour.routes.ts
 import { Router as Router22 } from "express";
 
+// src/modules/tour/company/tour.controller.ts
+init_vendor_model();
+
 // src/modules/tour/company/tour.service.ts
+init_logger();
 var optimizeCloudinary2 = (url, transform = "f_auto,q_auto") => {
   if (!url || typeof url !== "string" || !url.includes("res.cloudinary.com") || !url.includes("/image/upload/") && !url.includes("/upload/")) {
     return url;
@@ -16116,6 +16624,7 @@ var tourCompanyService = new TourCompanyService();
 var tour_service_default = tourCompanyService;
 
 // src/modules/tour/company/tour.controller.ts
+init_logger();
 var TourController = class {
   async createTourCompany(req, res, next) {
     try {
@@ -16199,15 +16708,15 @@ var TourController = class {
 // src/modules/tour/company/tour.routes.ts
 var router22 = Router22();
 var tourController = new TourController();
-router22.get("/", optionalProtect, tourController.getTourCompanies);
-router22.get("/companies", optionalProtect, tourController.getTourCompanies);
+router22.get("/", betterAuthOptionalProtect, tourController.getTourCompanies);
+router22.get("/companies", betterAuthOptionalProtect, tourController.getTourCompanies);
 router22.get("/grouped-by-city", tourController.getTourCompaniesGroupedByCity);
-router22.get("/companies/:id", optionalProtect, tourController.getTourCompanyById);
-router22.get("/ranked", optionalProtect, tourController.getRankedTourCompanies);
-router22.get("/:id", optionalProtect, tourController.getTourCompanyById);
+router22.get("/companies/:id", betterAuthOptionalProtect, tourController.getTourCompanyById);
+router22.get("/ranked", betterAuthOptionalProtect, tourController.getRankedTourCompanies);
+router22.get("/:id", betterAuthOptionalProtect, tourController.getTourCompanyById);
 router22.post(
   "/vendor/tours",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   tourController.createTourCompany
 );
@@ -16218,7 +16727,7 @@ import { Router as Router23 } from "express";
 
 // src/modules/tour/service/tourService.service.ts
 init_tourService_model();
-import mongoose42 from "mongoose";
+import mongoose45 from "mongoose";
 var optimizeCloudinary3 = (url, transform = "f_auto,q_auto") => {
   if (!url || typeof url !== "string" || !url.includes("res.cloudinary.com") || !url.includes("/image/upload/") && !url.includes("/upload/")) {
     return url || "";
@@ -16456,7 +16965,7 @@ var getTours = async (query, userId = null) => {
 };
 var getCompanyDetails = async (id, userId = null) => {
   try {
-    if (!mongoose42.Types.ObjectId.isValid(id)) {
+    if (!mongoose45.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid company id");
     }
     const company = await tour_model_default.findOne({
@@ -16529,7 +17038,7 @@ var getCompanyDetails = async (id, userId = null) => {
 };
 var getTourServiceDetails = async (id, userId = null) => {
   try {
-    if (!mongoose42.Types.ObjectId.isValid(id)) {
+    if (!mongoose45.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await tourService_model_default.findOne({
@@ -16629,7 +17138,7 @@ var createTourService = async (data, vendorId) => {
       maxPeople = 10
     } = data;
     let targetTourId = tourId;
-    if (!targetTourId || !mongoose42.Types.ObjectId.isValid(targetTourId)) {
+    if (!targetTourId || !mongoose45.Types.ObjectId.isValid(targetTourId)) {
       const company = await tour_model_default.findOne({
         vendorId,
         isActive: true
@@ -16638,7 +17147,7 @@ var createTourService = async (data, vendorId) => {
         targetTourId = company._id;
       }
     }
-    if (!targetTourId || !mongoose42.Types.ObjectId.isValid(targetTourId)) {
+    if (!targetTourId || !mongoose45.Types.ObjectId.isValid(targetTourId)) {
       throw new Error("Valid tourId is required");
     }
     if (!title) throw new Error("Title is required");
@@ -16744,7 +17253,7 @@ var getVendorTourServices = async (query = {}, vendorId) => {
 };
 var getVendorTourServiceById = async (serviceId, vendorId) => {
   try {
-    if (!mongoose42.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose45.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await tourService_model_default.findById(serviceId).populate("tour", "name vendorId").lean();
@@ -16786,7 +17295,7 @@ var getVendorTourServiceById = async (serviceId, vendorId) => {
 };
 var updateVendorTourService = async (serviceId, vendorId, data) => {
   try {
-    if (!mongoose42.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose45.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await tourService_model_default.findById(serviceId).populate(
@@ -16846,7 +17355,7 @@ var updateVendorTourService = async (serviceId, vendorId, data) => {
 };
 var deleteVendorTourService = async (serviceId, vendorId) => {
   try {
-    if (!mongoose42.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose45.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await tourService_model_default.findById(serviceId).populate(
@@ -16896,6 +17405,8 @@ var tourServiceService = new TourServiceService();
 var tourService_service_default = tourServiceService;
 
 // src/modules/tour/service/tourService.controller.ts
+init_logger();
+init_vendor_model();
 var TourServiceController = class {
   //user side
   async getTours(req, res, next) {
@@ -17055,44 +17566,44 @@ var TourServiceController = class {
 // src/modules/tour/service/tourService.routes.ts
 var router23 = Router23();
 var tourServiceController = new TourServiceController();
-router23.get("/", optionalProtect, tourServiceController.getTours);
+router23.get("/", betterAuthOptionalProtect, tourServiceController.getTours);
 router23.get(
   "/:id",
-  optionalProtect,
+  betterAuthOptionalProtect,
   tourServiceController.getTourServiceDetails
 );
 router23.get(
   "/company/:id",
-  optionalProtect,
+  betterAuthOptionalProtect,
   tourServiceController.getCompanyDetails
 );
 router23.post(
   "/vendor/tour-services",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   tourServiceController.createTourService
 );
 router23.get(
   "/vendor/tour-services",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   tourServiceController.getVendorTourServices
 );
 router23.get(
   "/vendor/tour-services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   tourServiceController.getVendorTourServiceById
 );
 router23.put(
   "/vendor/tour-services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   tourServiceController.updateVendorTourService
 );
 router23.delete(
   "/vendor/tour-services/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   tourServiceController.deleteVendorTourService
 );
@@ -17102,14 +17613,18 @@ var tourService_routes_default = router23;
 import { Router as Router24 } from "express";
 
 // src/modules/multiServiceBookings/booking.service.ts
-import mongoose43 from "mongoose";
+import mongoose46 from "mongoose";
 import crypto5 from "crypto";
+init_booking_model2();
+init_payment_model2();
+init_vendor_model();
+init_logger();
 init_service_model();
 init_cabService_model();
 init_bikeService_model();
 init_tourService_model();
 var createBooking2 = async (data, userId) => {
-  const session = await mongoose43.startSession();
+  const session = await mongoose46.startSession();
   session.startTransaction();
   try {
     const {
@@ -17315,7 +17830,7 @@ var createBooking2 = async (data, userId) => {
   }
 };
 var verifyPayment2 = async (data) => {
-  const session = await mongoose43.startSession();
+  const session = await mongoose46.startSession();
   session.startTransaction();
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = data;
@@ -17458,6 +17973,7 @@ var multiServiceBookingService = new MultiServiceBookingService();
 var booking_service_default2 = multiServiceBookingService;
 
 // src/modules/multiServiceBookings/booking.controller.ts
+init_logger();
 var MultiServiceBookingController = class {
   async createBooking(req, res, next) {
     try {
@@ -17489,8 +18005,8 @@ var MultiServiceBookingController = class {
 // src/modules/multiServiceBookings/booking.routes.ts
 var router24 = Router24();
 var bookingController3 = new MultiServiceBookingController();
-router24.post("/booking", optionalProtect, bookingController3.createBooking);
-router24.post("/verify-payment", optionalProtect, bookingController3.verifyPayment);
+router24.post("/booking", betterAuthOptionalProtect, bookingController3.createBooking);
+router24.post("/verify-payment", betterAuthOptionalProtect, bookingController3.verifyPayment);
 var booking_routes_default2 = router24;
 
 // src/modules/multiServiceVendor/vendor.routes.ts
@@ -17500,6 +18016,7 @@ import { Router as Router28 } from "express";
 import { Router as Router25 } from "express";
 
 // src/modules/multiServiceVendor/dashboard/dashboard.service.ts
+init_booking_model2();
 var getDashboardStats = async (query = {}, vendor) => {
   try {
     const baseFilter = {
@@ -17531,7 +18048,14 @@ var getDashboardStats = async (query = {}, vendor) => {
       {
         $group: {
           _id: null,
-          totalRevenue: { $sum: "$pricing.totalAmount" }
+          totalRevenue: {
+            $sum: {
+              $ifNull: [
+                "$pricing.baseAmount",
+                { $subtract: ["$pricing.totalAmount", { $ifNull: ["$pricing.taxAmount", 0] }] }
+              ]
+            }
+          }
         }
       }
     ]);
@@ -17580,7 +18104,14 @@ var getDashboardAnalytics = async (query = {}, vendor) => {
             year: { $year: "$createdAt" },
             month: { $month: "$createdAt" }
           },
-          totalRevenue: { $sum: "$pricing.totalAmount" }
+          totalRevenue: {
+            $sum: {
+              $ifNull: [
+                "$pricing.baseAmount",
+                { $subtract: ["$pricing.totalAmount", { $ifNull: ["$pricing.taxAmount", 0] }] }
+              ]
+            }
+          }
         }
       },
       {
@@ -17702,6 +18233,8 @@ var multiServiceVendorDashboardService = new MultiServiceVendorDashboardService(
 var dashboard_service_default = multiServiceVendorDashboardService;
 
 // src/modules/multiServiceVendor/dashboard/dashboard.controller.ts
+init_logger();
+init_vendor_model();
 var MSVDashboardController = class {
   async getDashboardStats(req, res, next) {
     try {
@@ -17759,22 +18292,22 @@ var MSVDashboardController = class {
 // src/modules/multiServiceVendor/dashboard/dashboard.routes.ts
 var router25 = Router25();
 var dashboardController = new MSVDashboardController();
-router25.use(protect);
+router25.use(betterAuthProtect);
 router25.get(
   "/stats",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   dashboardController.getDashboardStats
 );
 router25.get(
   "/analytics",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   dashboardController.getDashboardAnalytics
 );
 router25.get(
   "/recent-bookings",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   dashboardController.getRecentBookings
 );
@@ -17784,7 +18317,8 @@ var dashboard_routes_default = router25;
 import { Router as Router26 } from "express";
 
 // src/modules/multiServiceVendor/booking/booking.service.ts
-import mongoose44 from "mongoose";
+init_booking_model2();
+import mongoose47 from "mongoose";
 var getVendorBookings3 = async (query = {}, vendor) => {
   try {
     const { status, search, page = 1, limit = 10 } = query;
@@ -17847,7 +18381,7 @@ var getVendorBookings3 = async (query = {}, vendor) => {
 };
 var getVendorBookingById = async (bookingId, vendor) => {
   try {
-    if (!mongoose44.Types.ObjectId.isValid(bookingId)) {
+    if (!mongoose47.Types.ObjectId.isValid(bookingId)) {
       throw new Error("Invalid booking id");
     }
     const booking = await booking_model_default2.findOne({
@@ -17934,6 +18468,8 @@ var multiServiceVendorBookingService = new MultiServiceVendorBookingService();
 var booking_service_default3 = multiServiceVendorBookingService;
 
 // src/modules/multiServiceVendor/booking/booking.controller.ts
+init_logger();
+init_vendor_model();
 var MSVBookingController = class {
   async getVendorBookings(req, res, next) {
     try {
@@ -17976,16 +18512,16 @@ var MSVBookingController = class {
 // src/modules/multiServiceVendor/booking/booking.routes.ts
 var router26 = Router26();
 var bookingController4 = new MSVBookingController();
-router26.use(protect);
+router26.use(betterAuthProtect);
 router26.get(
   "/",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   bookingController4.getVendorBookings
 );
 router26.get(
   "/:id",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   bookingController4.getVendorBookingById
 );
@@ -17995,6 +18531,7 @@ var booking_routes_default3 = router26;
 import { Router as Router27 } from "express";
 
 // src/modules/multiServiceVendor/invoice/invoice.service.ts
+init_booking_model2();
 import PDFDocument2 from "pdfkit";
 var getVendorInvoiceList = async (query = {}, vendor) => {
   try {
@@ -18176,6 +18713,8 @@ var multiServiceVendorInvoiceService = new MultiServiceVendorInvoiceService();
 var invoice_service_default = multiServiceVendorInvoiceService;
 
 // src/modules/multiServiceVendor/invoice/invoice.controller.ts
+init_vendor_model();
+init_logger();
 var MSVInvoiceController = class {
   async getVendorInvoiceList(req, res, next) {
     try {
@@ -18216,13 +18755,13 @@ var router27 = Router27();
 var invoiceController = new MSVInvoiceController();
 router27.get(
   "/",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   invoiceController.getVendorInvoiceList
 );
 router27.get(
   "/:bookingId/download",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   invoiceController.downloadInvoicePdf
 );
@@ -18239,11 +18778,12 @@ var vendor_routes_default2 = router28;
 import { Router as Router29 } from "express";
 
 // src/modules/vendorAccountGroup/accountGroup.service.ts
-import bcrypt2 from "bcryptjs";
+init_vendor_model();
+import bcrypt3 from "bcryptjs";
 import jwt4 from "jsonwebtoken";
 
 // src/modules/vendorAccountGroup/accountGroup.model.ts
-import mongoose45, { Schema as Schema28 } from "mongoose";
+import mongoose48, { Schema as Schema28 } from "mongoose";
 var vendorAccountGroupSchema = new Schema28(
   {
     accounts: [
@@ -18276,7 +18816,7 @@ var vendorAccountGroupSchema = new Schema28(
 vendorAccountGroupSchema.index({
   "accounts.vendorId": 1
 });
-var VendorAccountGroup = mongoose45.model("VendorAccountGroup", vendorAccountGroupSchema);
+var VendorAccountGroup = mongoose48.model("VendorAccountGroup", vendorAccountGroupSchema);
 var accountGroup_model_default = VendorAccountGroup;
 
 // src/modules/vendorAccountGroup/accountGroup.service.ts
@@ -18297,7 +18837,7 @@ var connectVendorAccounts = async (currentVendorId, email, password) => {
   if (!targetUser) {
     throw new Error("Account not found");
   }
-  const isMatch = await bcrypt2.compare(password, targetUser.password);
+  const isMatch = await bcrypt3.compare(password, targetUser.password);
   if (!isMatch) {
     throw new Error("Invalid credentials");
   }
@@ -18530,19 +19070,19 @@ var router29 = Router29();
 var vendorAccountController = new VendorAccountGroupController();
 router29.post(
   "/connect-account",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorAccountController.connectVendorAccounts
 );
 router29.get(
   "/connected-accounts",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorAccountController.getConnectedAccounts
 );
 router29.post(
   "/switch-account",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   vendorAccountController.switchVendorAccount
 );
@@ -18552,7 +19092,9 @@ var accountGroup_routes_default = router29;
 import { Router as Router30 } from "express";
 
 // src/modules/vendorProperty/property.service.ts
-import mongoose46 from "mongoose";
+init_vendor_model();
+import mongoose49 from "mongoose";
+init_logger();
 var SERVICE_MODELS4 = {
   hotel: hotel_model_default,
   cab: cab_model_default,
@@ -18560,7 +19102,7 @@ var SERVICE_MODELS4 = {
   tour: tour_model_default,
   adventure: adventure_model_default
 };
-var MAX_PROPERTIES = 10;
+var MAX_PROPERTIES = 50;
 var getVendorProperties = async (userId) => {
   try {
     const vendor = await vendor_model_default.findOne({ userId });
@@ -18780,7 +19322,7 @@ var addVendorProperty = async (userId, propertyData) => {
 };
 var switchActiveProperty = async (userId, propertyId) => {
   try {
-    if (!mongoose46.Types.ObjectId.isValid(propertyId)) {
+    if (!mongoose49.Types.ObjectId.isValid(propertyId)) {
       throw new Error("Invalid property ID");
     }
     const vendor = await vendor_model_default.findOne({ userId });
@@ -18860,9 +19402,9 @@ var getPendingAdditionalProperties = async (query = {}) => {
     const typesToQuery = serviceType ? [serviceType] : ["hotel", "tour"];
     const allPending = [];
     for (const type of typesToQuery) {
-      const Model38 = SERVICE_MODELS4[type];
-      if (!Model38) continue;
-      const pendingProps = await Model38.find({
+      const Model41 = SERVICE_MODELS4[type];
+      if (!Model41) continue;
+      const pendingProps = await Model41.find({
         vendorId: { $in: vendorIdList },
         verificationStatus: "pending",
         isActive: false
@@ -18875,7 +19417,7 @@ var getPendingAdditionalProperties = async (query = {}) => {
         }
       }).sort({ createdAt: -1 }).lean();
       for (const prop of pendingProps) {
-        const verifiedCount = await Model38.countDocuments({
+        const verifiedCount = await Model41.countDocuments({
           vendorId: prop.vendorId?._id || prop.vendorId,
           verificationStatus: "verified",
           isActive: true
@@ -18918,12 +19460,12 @@ var getPendingAdditionalProperties = async (query = {}) => {
 };
 var approveAdditionalProperty = async (serviceType, propertyId, adminId) => {
   try {
-    if (!mongoose46.Types.ObjectId.isValid(propertyId)) {
+    if (!mongoose49.Types.ObjectId.isValid(propertyId)) {
       throw new Error("Invalid property ID");
     }
-    const Model38 = SERVICE_MODELS4[serviceType];
-    if (!Model38) throw new Error("Invalid service type");
-    const property = await Model38.findById(propertyId);
+    const Model41 = SERVICE_MODELS4[serviceType];
+    if (!Model41) throw new Error("Invalid service type");
+    const property = await Model41.findById(propertyId);
     if (!property) throw new Error("Property not found");
     if (property.verificationStatus === "verified" && property.isActive) {
       throw new Error("Property is already approved");
@@ -18954,12 +19496,12 @@ var approveAdditionalProperty = async (serviceType, propertyId, adminId) => {
 };
 var rejectAdditionalProperty = async (serviceType, propertyId, reason, adminId) => {
   try {
-    if (!mongoose46.Types.ObjectId.isValid(propertyId)) {
+    if (!mongoose49.Types.ObjectId.isValid(propertyId)) {
       throw new Error("Invalid property ID");
     }
-    const Model38 = SERVICE_MODELS4[serviceType];
-    if (!Model38) throw new Error("Invalid service type");
-    const property = await Model38.findById(propertyId);
+    const Model41 = SERVICE_MODELS4[serviceType];
+    if (!Model41) throw new Error("Invalid service type");
+    const property = await Model41.findById(propertyId);
     if (!property) throw new Error("Property not found");
     property.verificationStatus = "rejected";
     property.isActive = false;
@@ -18987,6 +19529,7 @@ var VendorPropertyService = class {
 var vendorPropertyService = new VendorPropertyService();
 
 // src/modules/vendorProperty/property.controller.ts
+init_logger();
 var VendorPropertyController = class {
   /**
    * GET /vendor/properties — List all properties for current vendor
@@ -19152,25 +19695,25 @@ var router30 = Router30();
 var controller4 = new VendorPropertyController();
 router30.get(
   "/",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   controller4.getVendorProperties
 );
 router30.get(
   "/active",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   controller4.getActiveProperty
 );
 router30.post(
   "/add",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   controller4.addVendorProperty
 );
 router30.post(
   "/switch",
-  protect,
+  betterAuthProtect,
   authorize("vendor"),
   controller4.switchActiveProperty
 );
@@ -19180,12 +19723,13 @@ var property_routes_default = router30;
 import { Router as Router31 } from "express";
 
 // src/modules/admin/property/property.service.ts
-import mongoose48 from "mongoose";
+init_vendor_model();
+import mongoose51 from "mongoose";
 import crypto6 from "crypto";
 init_tourService_model();
 
 // src/modules/admin/property/deletedProperty.model.ts
-import mongoose47, { Schema as Schema29 } from "mongoose";
+import mongoose50, { Schema as Schema29 } from "mongoose";
 var deletedPropertySchema = new Schema29(
   {
     originalVendorId: {
@@ -19253,7 +19797,7 @@ var deletedPropertySchema = new Schema29(
   }
 );
 deletedPropertySchema.index({ deletedAt: -1 });
-var DeletedProperty = mongoose47.model("DeletedProperty", deletedPropertySchema);
+var DeletedProperty = mongoose50.model("DeletedProperty", deletedPropertySchema);
 var deletedProperty_model_default = DeletedProperty;
 
 // src/modules/admin/property/property.service.ts
@@ -19499,7 +20043,7 @@ var getAllProperties = async (query) => {
 };
 var getPropertyDetail = async (vendorId, propertyId) => {
   try {
-    if (!mongoose48.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -19515,7 +20059,7 @@ var getPropertyDetail = async (vendorId, propertyId) => {
     const ServiceModel = vendor.serviceType ? serviceModelMap[vendor.serviceType] : null;
     if (ServiceModel) {
       allProperties = await ServiceModel.find({ vendorId }).sort({ createdAt: -1 }).lean();
-      if (propertyId && mongoose48.Types.ObjectId.isValid(propertyId)) {
+      if (propertyId && mongoose51.Types.ObjectId.isValid(propertyId)) {
         business = allProperties.find(
           (p) => p._id.toString() === propertyId.toString()
         ) || null;
@@ -19623,7 +20167,7 @@ var getPropertyDetail = async (vendorId, propertyId) => {
 };
 var approveVendor = async (vendorId, adminId) => {
   try {
-    if (!mongoose48.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -19719,7 +20263,7 @@ var updateBusinessRank = async (serviceType, businessId, rank) => {
     if (!validRanks.includes(rank)) {
       throw new Error("Invalid rank value");
     }
-    if (!mongoose48.Types.ObjectId.isValid(businessId)) {
+    if (!mongoose51.Types.ObjectId.isValid(businessId)) {
       throw new Error("Invalid business ID");
     }
     const BusinessModel = serviceModelMap[serviceType];
@@ -19743,9 +20287,89 @@ var updateBusinessRank = async (serviceType, businessId, rank) => {
     throw error;
   }
 };
+var updatePropertyImages = async (identifier, payload) => {
+  try {
+    const { images, serviceType, propertyId } = payload;
+    if (!Array.isArray(images)) {
+      throw new Error("Images array is required");
+    }
+    if (!mongoose51.Types.ObjectId.isValid(identifier)) {
+      throw new Error("Invalid ID provided");
+    }
+    let targetBusiness = null;
+    let resolvedServiceType = serviceType || "hotel";
+    if (propertyId && mongoose51.Types.ObjectId.isValid(propertyId)) {
+      const TargetModel = serviceModelMap[resolvedServiceType] || hotel_model_default;
+      targetBusiness = await TargetModel.findById(propertyId);
+      if (!targetBusiness) {
+        for (const [sType, Model41] of Object.entries(serviceModelMap)) {
+          const found = await Model41.findById(propertyId);
+          if (found) {
+            targetBusiness = found;
+            resolvedServiceType = sType;
+            break;
+          }
+        }
+      }
+    }
+    if (!targetBusiness) {
+      const DirectModel = serviceModelMap[resolvedServiceType] || hotel_model_default;
+      targetBusiness = await DirectModel.findById(identifier);
+      if (!targetBusiness) {
+        for (const [sType, Model41] of Object.entries(serviceModelMap)) {
+          const found = await Model41.findById(identifier);
+          if (found) {
+            targetBusiness = found;
+            resolvedServiceType = sType;
+            break;
+          }
+        }
+      }
+    }
+    if (!targetBusiness) {
+      const vendor = await vendor_model_default.findById(identifier);
+      if (vendor) {
+        resolvedServiceType = vendor.serviceType || resolvedServiceType;
+        const ServiceModel = serviceModelMap[resolvedServiceType] || hotel_model_default;
+        if (vendor.activePropertyId) {
+          targetBusiness = await ServiceModel.findById(vendor.activePropertyId);
+        }
+        if (!targetBusiness) {
+          targetBusiness = await ServiceModel.findOne({ vendorId: vendor._id });
+        }
+      }
+    }
+    if (!targetBusiness) {
+      throw new Error("Target property not found to update images");
+    }
+    const remainingPublicIds = new Set(
+      images.map((img) => img?.public_id).filter(Boolean)
+    );
+    if (Array.isArray(targetBusiness.images)) {
+      for (const img of targetBusiness.images) {
+        if (img?.public_id && !remainingPublicIds.has(img.public_id)) {
+          try {
+            await cloudinary_default.uploader.destroy(img.public_id, {
+              resource_type: img.resource_type || "image"
+            });
+          } catch (destroyErr) {
+          }
+        }
+      }
+    }
+    targetBusiness.images = images;
+    await targetBusiness.save();
+    return {
+      propertyId: targetBusiness._id,
+      images: targetBusiness.images
+    };
+  } catch (error) {
+    throw error;
+  }
+};
 var markIssue = async (vendorId, step, reason, adminId) => {
   try {
-    if (!mongoose48.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     if (![2, 3, 4].includes(step)) {
@@ -19782,7 +20406,7 @@ var markIssue = async (vendorId, step, reason, adminId) => {
 };
 var verifySection = async (vendorId, step, adminId) => {
   try {
-    if (!mongoose48.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     if (![2, 3, 4].includes(step)) {
@@ -19847,7 +20471,7 @@ var verifySection = async (vendorId, step, adminId) => {
 };
 var rejectVendor = async (vendorId, body, adminId) => {
   try {
-    if (!mongoose48.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -19888,7 +20512,7 @@ var rejectVendor = async (vendorId, body, adminId) => {
 };
 var getPropertyListings = async (vendorId, propertyId) => {
   try {
-    if (!mongoose48.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -19907,7 +20531,7 @@ var getPropertyListings = async (vendorId, propertyId) => {
       };
     }
     let business = null;
-    if (propertyId && mongoose48.Types.ObjectId.isValid(propertyId)) {
+    if (propertyId && mongoose51.Types.ObjectId.isValid(propertyId)) {
       business = await BusinessModel.findOne({ _id: propertyId, vendorId }).lean();
     }
     if (!business && vendor.activePropertyId) {
@@ -19987,7 +20611,7 @@ var getPropertyListings = async (vendorId, propertyId) => {
 };
 var blockVendor = async (vendorId, adminId, reason = "") => {
   try {
-    if (!mongoose48.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -20071,7 +20695,7 @@ var blockVendor = async (vendorId, adminId, reason = "") => {
 };
 var unblockVendor = async (vendorId, adminId) => {
   try {
-    if (!mongoose48.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -20151,7 +20775,7 @@ var unblockVendor = async (vendorId, adminId) => {
 };
 var deleteProperty = async (vendorId, adminId = null, reason = "") => {
   try {
-    if (!mongoose48.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -20289,7 +20913,7 @@ var cleanAllDeletedProperties = async () => {
 };
 var deleteDeletedPropertyRecord = async (id) => {
   try {
-    if (!mongoose48.Types.ObjectId.isValid(id)) {
+    if (!mongoose51.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid record ID");
     }
     await deletedProperty_model_default.findByIdAndDelete(id);
@@ -20306,6 +20930,7 @@ var PropertyService = class {
   getPropertyDetail = getPropertyDetail;
   approveVendor = approveVendor;
   updateBusinessRank = updateBusinessRank;
+  updatePropertyImages = updatePropertyImages;
   markIssue = markIssue;
   verifySection = verifySection;
   rejectVendor = rejectVendor;
@@ -20323,6 +20948,7 @@ var property_service = {
   getPropertyDetail,
   approveVendor,
   updateBusinessRank,
+  updatePropertyImages,
   markIssue,
   verifySection,
   rejectVendor,
@@ -20337,6 +20963,7 @@ var property_service = {
 var property_service_default = property_service;
 
 // src/modules/admin/property/property.controller.ts
+init_logger();
 var PropertyController = class {
   //all vendor property list
   async getAllProperties(req, res, next) {
@@ -20374,6 +21001,33 @@ var PropertyController = class {
       });
     } catch (error) {
       logger_default.error("Controller Error: updateBusinessRank", error);
+      next(error);
+    }
+  }
+  // update property images & ordering
+  async updatePropertyImages(req, res, next) {
+    try {
+      const { images, serviceType, propertyId } = req.body;
+      const { id } = req.params;
+      if (!Array.isArray(images)) {
+        res.status(400).json({
+          success: false,
+          message: "Images array is required"
+        });
+        return;
+      }
+      const result = await property_service_default.updatePropertyImages(id, {
+        images,
+        serviceType,
+        propertyId
+      });
+      res.status(200).json({
+        success: true,
+        message: "Property image index and layout updated successfully",
+        data: result
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: updatePropertyImages", error);
       next(error);
     }
   }
@@ -20616,85 +21270,91 @@ var router31 = Router31();
 var propertyController = new PropertyController();
 router31.get(
   "/",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.getAllProperties
 );
 router31.patch(
   "/:id/rank",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.updateBusinessRank
 );
+router31.patch(
+  "/:id/images",
+  betterAuthProtect,
+  authorize("admin"),
+  propertyController.updatePropertyImages
+);
 router31.get(
   "/:vendorId/listings",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.getPropertyListings
 );
 router31.get(
   "/deleted",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.getDeletedProperties
 );
 router31.delete(
   "/deleted/clean-all",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.cleanAllDeletedProperties
 );
 router31.delete(
   "/deleted/:id",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.deleteDeletedPropertyRecord
 );
 router31.get(
   "/:vendorId",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.getPropertyDetail
 );
 router31.patch(
   "/:vendorId/mark-issue",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.markIssue
 );
 router31.patch(
   "/:vendorId/verify",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.verifySection
 );
 router31.patch(
   "/:vendorId/reject",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.rejectVendor
 );
 router31.patch(
   "/:vendorId/approve",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.approveVendor
 );
 router31.patch(
   "/:vendorId/block",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.blockVendor
 );
 router31.patch(
   "/:vendorId/unblock",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.unblockVendor
 );
 router31.delete(
   "/:vendorId",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   propertyController.deleteProperty
 );
@@ -20704,19 +21364,21 @@ var property_routes_default2 = router31;
 import { Router as Router32 } from "express";
 
 // src/modules/admin/user/user.service.ts
-import mongoose49 from "mongoose";
+import mongoose52 from "mongoose";
+init_booking_model();
+init_booking_model2();
 var getAllUsers = async (query) => {
   try {
-    const {
-      page = 1,
-      limit = 10,
-      search,
-      status
-    } = query;
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.max(1, Math.min(200, Number(query.limit) || 10));
+    const { search, status, role } = query;
     const skip = (page - 1) * limit;
-    const matchStage = {
-      role: "user"
-    };
+    const matchStage = {};
+    if (role && role !== "all") {
+      matchStage.role = role;
+    } else {
+      matchStage.role = { $nin: ["vendor"] };
+    }
     if (status === "active") {
       matchStage.isActive = true;
     }
@@ -20804,6 +21466,7 @@ var getAllUsers = async (query) => {
           email: 1,
           phoneNumber: 1,
           avatar: 1,
+          role: 1,
           isActive: 1,
           createdAt: 1,
           totalBookings: 1
@@ -20837,14 +21500,15 @@ var getAllUsers = async (query) => {
       }
     ];
     const result = await auth_model_default.aggregate(pipeline);
-    const users = result[0].data;
-    const total = result[0].totalCount[0]?.count || 0;
+    const users = result[0]?.data || [];
+    const total = result[0]?.totalCount[0]?.count || 0;
     return {
       users,
       pagination: {
         page: Number(page),
         limit: Number(limit),
-        total
+        total,
+        totalPages: Math.ceil(total / Number(limit)) || 1
       }
     };
   } catch (error) {
@@ -20861,7 +21525,7 @@ var getUserBookings2 = async (userId, query) => {
     const hotelPipeline = [
       {
         $match: {
-          userId: new mongoose49.Types.ObjectId(userId)
+          userId: new mongoose52.Types.ObjectId(userId)
         }
       },
       // HOTEL
@@ -20908,7 +21572,7 @@ var getUserBookings2 = async (userId, query) => {
     const genericPipeline = [
       {
         $match: {
-          userId: new mongoose49.Types.ObjectId(userId)
+          userId: new mongoose52.Types.ObjectId(userId)
         }
       },
       {
@@ -20949,7 +21613,20 @@ var getUserBookings2 = async (userId, query) => {
       skip,
       skip + Number(limit)
     );
+    let userDoc = null;
+    if (mongoose52.isValidObjectId(userId)) {
+      userDoc = await auth_model_default.findById(userId).select("firstName lastName email phoneNumber role isActive avatar createdAt");
+    }
+    if (!userDoc && mongoose52.connection.db) {
+      userDoc = await mongoose52.connection.db.collection("user").findOne({
+        $or: [
+          { id: userId },
+          ...mongoose52.isValidObjectId(userId) ? [{ _id: new mongoose52.Types.ObjectId(userId) }] : []
+        ]
+      });
+    }
     return {
+      user: userDoc,
       bookings: paginatedBookings,
       pagination: {
         page: Number(page),
@@ -20966,8 +21643,8 @@ var getBookingDetail2 = async (userId, bookingId) => {
     const hotelPipeline = [
       {
         $match: {
-          _id: new mongoose49.Types.ObjectId(bookingId),
-          userId: new mongoose49.Types.ObjectId(userId)
+          _id: new mongoose52.Types.ObjectId(bookingId),
+          userId: new mongoose52.Types.ObjectId(userId)
         }
       },
       // HOTEL
@@ -21111,8 +21788,8 @@ var getBookingDetail2 = async (userId, bookingId) => {
     const genericPipeline = [
       {
         $match: {
-          _id: new mongoose49.Types.ObjectId(bookingId),
-          userId: new mongoose49.Types.ObjectId(userId)
+          _id: new mongoose52.Types.ObjectId(bookingId),
+          userId: new mongoose52.Types.ObjectId(userId)
         }
       },
       // VENDOR
@@ -21245,7 +21922,7 @@ var updateUserStatus = async (userId, body) => {
     if (typeof isActive !== "boolean") {
       throw new Error("isActive must be true or false");
     }
-    if (!mongoose49.Types.ObjectId.isValid(userId)) {
+    if (!mongoose52.Types.ObjectId.isValid(userId)) {
       throw new Error("Invalid user ID format");
     }
     const existingUser = await auth_model_default.findOne({
@@ -21295,22 +21972,40 @@ var updateUserStatus = async (userId, body) => {
     throw error;
   }
 };
+var getUserById = async (userId) => {
+  let userDoc = null;
+  if (mongoose52.isValidObjectId(userId)) {
+    userDoc = await auth_model_default.findById(userId).select("-password");
+  }
+  if (!userDoc && mongoose52.connection.db) {
+    userDoc = await mongoose52.connection.db.collection("user").findOne({
+      $or: [
+        { id: userId },
+        ...mongoose52.isValidObjectId(userId) ? [{ _id: new mongoose52.Types.ObjectId(userId) }] : []
+      ]
+    });
+  }
+  return userDoc;
+};
 var UserService2 = class {
   getAllUsers = getAllUsers;
   getUserBookings = getUserBookings2;
   getBookingDetail = getBookingDetail2;
   updateUserStatus = updateUserStatus;
+  getUserById = getUserById;
 };
 var userService2 = new UserService2();
 var user_service = {
   getAllUsers,
   getUserBookings: getUserBookings2,
   getBookingDetail: getBookingDetail2,
-  updateUserStatus
+  updateUserStatus,
+  getUserById
 };
 var user_service_default2 = user_service;
 
 // src/modules/admin/user/user.controller.ts
+init_logger();
 var UserController2 = class {
   // Get all users
   async getAllUsers(req, res, next) {
@@ -21374,27 +22069,49 @@ var UserController2 = class {
       next(error);
     }
   }
+  // Get user profile by ID
+  async getUserById(req, res, next) {
+    try {
+      const userId = Array.isArray(req.params.userId) ? req.params.userId[0] : req.params.userId;
+      const user = await user_service_default2.getUserById(userId);
+      if (!user) {
+        res.status(404).json({
+          success: false,
+          message: "User not found"
+        });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        data: user
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: getUserById", error);
+      next(error);
+    }
+  }
 };
 
 // src/modules/admin/user/user.routes.ts
 var router32 = Router32();
 var userController2 = new UserController2();
-router32.get("/", protect, authorize("admin"), userController2.getAllUsers);
+router32.get("/", betterAuthProtect, authorize("admin"), userController2.getAllUsers);
+router32.get("/:userId", betterAuthProtect, authorize("admin", "super_admin"), userController2.getUserById);
 router32.get(
   "/:userId/bookings",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   userController2.getUserBookings
 );
 router32.get(
   "/:userId/bookings/:bookingId",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   userController2.getBookingDetail
 );
 router32.patch(
   "/:userId/status",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   userController2.updateUserStatus
 );
@@ -21404,7 +22121,9 @@ var user_routes_default2 = router32;
 import { Router as Router33 } from "express";
 
 // src/modules/admin/booking/booking.service.ts
-import mongoose50 from "mongoose";
+init_booking_model();
+init_booking_model2();
+import mongoose53 from "mongoose";
 var getBookingStats = async () => {
   try {
     const todayStart = /* @__PURE__ */ new Date();
@@ -21722,10 +22441,10 @@ var getAllBookings = async (query) => {
 };
 var getBookingDetail3 = async (bookingId) => {
   try {
-    if (!mongoose50.Types.ObjectId.isValid(bookingId)) {
+    if (!mongoose53.Types.ObjectId.isValid(bookingId)) {
       throw new Error("Invalid booking ID");
     }
-    const objectId = new mongoose50.Types.ObjectId(bookingId);
+    const objectId = new mongoose53.Types.ObjectId(bookingId);
     const hotelBooking = await booking_model_default.aggregate([
       { $match: { _id: objectId } },
       {
@@ -22003,6 +22722,7 @@ var booking_service2 = {
 var booking_service_default4 = booking_service2;
 
 // src/modules/admin/booking/booking.controller.ts
+init_logger();
 var BookingController2 = class {
   // Get all bookings
   async getAllBookings(req, res, next) {
@@ -22050,14 +22770,14 @@ var router33 = Router33();
 var bookingController5 = new BookingController2();
 router33.get(
   "/stats",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   bookingController5.getBookingStats
 );
-router33.get("/", protect, authorize("admin"), bookingController5.getAllBookings);
+router33.get("/", betterAuthProtect, authorize("admin"), bookingController5.getAllBookings);
 router33.get(
   "/:bookingId",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   bookingController5.getBookingDetail
 );
@@ -22068,6 +22788,7 @@ import { Router as Router34 } from "express";
 
 // src/modules/admin/review/review.service.ts
 init_review_model();
+init_logger();
 var getReviewStats = async () => {
   try {
     const result = await review_model_default.aggregate([
@@ -22316,6 +23037,7 @@ var review_service = {
 var review_service_default2 = review_service;
 
 // src/modules/admin/review/review.controller.ts
+init_logger();
 var ReviewController2 = class {
   async getReviewStats(req, res, next) {
     try {
@@ -22388,26 +23110,26 @@ var router34 = Router34();
 var reviewController = new ReviewController2();
 router34.get(
   "/stats",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   reviewController.getReviewStats
 );
-router34.get("/", protect, authorize("admin"), reviewController.getAllReviews);
+router34.get("/", betterAuthProtect, authorize("admin"), reviewController.getAllReviews);
 router34.get(
   "/:reviewId",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   reviewController.getReviewDetail
 );
 router34.delete(
   "/:reviewId",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   reviewController.deleteReview
 );
 router34.patch(
   "/:reviewId/flag",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   reviewController.flagReview
 );
@@ -22417,8 +23139,12 @@ var review_routes_default2 = router34;
 import { Router as Router35 } from "express";
 
 // src/modules/admin/payment/payment.service.ts
-import mongoose51 from "mongoose";
+init_payment_model();
+init_payment_model2();
+init_booking_model();
+init_booking_model2();
 init_availability_model();
+import mongoose54 from "mongoose";
 var getAllPayments = async (query) => {
   try {
     const {
@@ -22708,9 +23434,11 @@ var getAllPayments = async (query) => {
         }
       }
     ];
+    const shouldFetchHotel = !serviceType || serviceType === "hotel";
+    const shouldFetchGeneric = !serviceType || serviceType !== "hotel";
     const [hotelPayments, genericPayments] = await Promise.all([
-      serviceType !== "hotel" ? [] : payment_model_default.aggregate(hotelPipeline),
-      serviceType === "hotel" ? [] : payment_model_default2.aggregate(genericPipeline)
+      shouldFetchHotel ? payment_model_default.aggregate(hotelPipeline) : [],
+      shouldFetchGeneric ? payment_model_default2.aggregate(genericPipeline) : []
     ]);
     let allPayments = [...hotelPayments, ...genericPayments];
     if (serviceType && serviceType !== "hotel") {
@@ -22740,7 +23468,7 @@ var getPaymentDetail = async (paymentId) => {
     const hotelPipeline = [
       {
         $match: {
-          _id: new mongoose51.Types.ObjectId(paymentId)
+          _id: new mongoose54.Types.ObjectId(paymentId)
         }
       },
       // BOOKING
@@ -22877,7 +23605,7 @@ var getPaymentDetail = async (paymentId) => {
     const genericPipeline = [
       {
         $match: {
-          _id: new mongoose51.Types.ObjectId(paymentId)
+          _id: new mongoose54.Types.ObjectId(paymentId)
         }
       },
       // BOOKING
@@ -23736,7 +24464,7 @@ var getRefundRequests = async (query) => {
   }
 };
 var handleRefund = async (paymentId, action) => {
-  const session = await mongoose51.startSession();
+  const session = await mongoose54.startSession();
   session.startTransaction();
   try {
     if (!["approve", "reject"].includes(action)) {
@@ -23922,6 +24650,7 @@ var payment_service = {
 var payment_service_default2 = payment_service;
 
 // src/modules/admin/payment/payment.controller.ts
+init_logger();
 var PaymentController2 = class {
   // Get payment stats
   async getPaymentStats(req, res, next) {
@@ -24013,32 +24742,32 @@ var router35 = Router35();
 var paymentController2 = new PaymentController2();
 router35.get(
   "/stats",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   paymentController2.getPaymentStats
 );
 router35.get(
   "/analytics",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   paymentController2.getPaymentAnalytics
 );
-router35.get("/", protect, authorize("admin"), paymentController2.getAllPayments);
+router35.get("/", betterAuthProtect, authorize("admin"), paymentController2.getAllPayments);
 router35.get(
   "/refunds",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   paymentController2.getRefundRequests
 );
 router35.patch(
   "/:paymentId/refund",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   paymentController2.handleRefund
 );
 router35.get(
   "/:paymentId",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   paymentController2.getPaymentDetail
 );
@@ -24256,6 +24985,7 @@ var support_service = {
 var support_service_default2 = support_service;
 
 // src/modules/admin/support/support.controller.ts
+init_logger();
 var SupportController2 = class {
   // Get all tickets
   async getAllTickets(req, res, next) {
@@ -24334,26 +25064,26 @@ var router36 = Router36();
 var supportController2 = new SupportController2();
 router36.get(
   "/stats",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   supportController2.getSupportStats
 );
-router36.get("/", protect, authorize("admin"), supportController2.getAllTickets);
+router36.get("/", betterAuthProtect, authorize("admin"), supportController2.getAllTickets);
 router36.get(
   "/:ticketId",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   supportController2.getTicketDetail
 );
 router36.post(
   "/:ticketId/reply",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   supportController2.replyToTicket
 );
 router36.patch(
   "/:ticketId/close",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   supportController2.closeTicket
 );
@@ -24363,6 +25093,8 @@ var support_routes_default2 = router36;
 import { Router as Router37 } from "express";
 
 // src/modules/admin/dashboard/dashboard.service.ts
+init_booking_model();
+init_booking_model2();
 var getDashboard = async ({
   bookingRange = 7,
   revenueRange = 6
@@ -24779,6 +25511,7 @@ var dashboard_service = {
 var dashboard_service_default2 = dashboard_service;
 
 // src/modules/admin/dashboard/dashboard.controller.ts
+init_logger();
 var DashboardController = class {
   //dashboard card and charts with filter days
   async getDashboard(req, res, next) {
@@ -24824,10 +25557,10 @@ var DashboardController = class {
 // src/modules/admin/dashboard/dashboard.routes.ts
 var router37 = Router37();
 var dashboardController2 = new DashboardController();
-router37.get("/", protect, authorize("admin"), dashboardController2.getDashboard);
+router37.get("/", betterAuthProtect, authorize("admin"), dashboardController2.getDashboard);
 router37.get(
   "/recent-bookings",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   dashboardController2.getRecentBookings
 );
@@ -24835,6 +25568,9 @@ var dashboard_routes_default2 = router37;
 
 // src/modules/admin/tax/tax.routes.ts
 import { Router as Router38 } from "express";
+
+// src/modules/admin/tax/tax.controller.ts
+import mongoose55 from "mongoose";
 
 // src/modules/admin/tax/tax.service.ts
 var setTax = async (userId, taxPercentage) => {
@@ -24868,27 +25604,117 @@ var tax_service = {
 var tax_service_default = tax_service;
 
 // src/modules/admin/tax/tax.controller.ts
+async function verifyAdminPassword(userId, candidatePassword) {
+  if (!candidatePassword) return false;
+  const user = await auth_model_default.findById(userId).select("+password");
+  if (!user) return false;
+  let isMatch = false;
+  if (user.password) {
+    isMatch = await user.comparePassword(candidatePassword);
+  }
+  if (!isMatch) {
+    const db2 = mongoose55.connection.db;
+    if (db2) {
+      const account = await db2.collection("account").findOne({
+        $or: [
+          { userId: user._id, providerId: "credential" },
+          { userId: user._id.toString(), providerId: "credential" }
+        ]
+      });
+      if (account?.password) {
+        const bcrypt5 = (await import("bcryptjs")).default;
+        isMatch = await bcrypt5.compare(candidatePassword, account.password);
+      }
+    }
+  }
+  return isMatch;
+}
 var TaxController = class {
-  async setTax(req, res, next) {
+  /**
+   * Verify admin password to reveal/unlock tax rate settings
+   */
+  async verifyTaxPassword(req, res, next) {
     try {
-      const userId = req.user._id;
-      const { taxPercentage } = req.body;
-      const tax = await tax_service_default.setTax(userId, taxPercentage);
-      res.status(200).json({
+      const userId = req.user?._id || req.user?.id;
+      const { password } = req.body;
+      if (!password) {
+        return res.status(400).json({
+          success: false,
+          message: "Admin password is required to reveal tax settings"
+        });
+      }
+      const isValid = await verifyAdminPassword(userId, password);
+      if (!isValid) {
+        return res.status(401).json({
+          success: false,
+          message: "Incorrect admin password. Access denied."
+        });
+      }
+      const tax = await tax_service_default.getActiveTax();
+      return res.status(200).json({
         success: true,
-        message: "Tax updated successfully",
+        message: "Admin password verified successfully",
         data: tax
       });
     } catch (error) {
       next(error);
     }
   }
+  /**
+   * Set tax percentage - requires password confirmation
+   */
+  async setTax(req, res, next) {
+    try {
+      const userId = req.user?._id || req.user?.id;
+      const { taxPercentage, password } = req.body;
+      if (!password) {
+        return res.status(401).json({
+          success: false,
+          message: "Admin password is required to modify tax rates"
+        });
+      }
+      const isValid = await verifyAdminPassword(userId, password);
+      if (!isValid) {
+        return res.status(401).json({
+          success: false,
+          message: "Incorrect admin password. Tax changes rejected."
+        });
+      }
+      const tax = await tax_service_default.setTax(userId, taxPercentage);
+      return res.status(200).json({
+        success: true,
+        message: "Tax percentage updated successfully",
+        data: tax
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+  /**
+   * Get active tax status. Returns locked status if unauthenticated/unlocked.
+   */
   async getActiveTax(req, res, next) {
     try {
-      const tax = await tax_service_default.getActiveTax();
-      res.status(200).json({
+      const password = req.headers["x-admin-password"] || req.query.password;
+      const userId = req.user?._id || req.user?.id;
+      if (password && userId) {
+        const isValid = await verifyAdminPassword(userId, password);
+        if (isValid) {
+          const tax = await tax_service_default.getActiveTax();
+          return res.status(200).json({
+            success: true,
+            isLocked: false,
+            data: tax
+          });
+        }
+      }
+      return res.status(200).json({
         success: true,
-        data: tax
+        isLocked: true,
+        message: "Admin password verification required to inspect tax rate",
+        data: {
+          isLocked: true
+        }
       });
     } catch (error) {
       next(error);
@@ -24899,7 +25725,18 @@ var TaxController = class {
 // src/modules/admin/tax/tax.routes.ts
 var router38 = Router38();
 var taxController = new TaxController();
-router38.post("/set-tax", protect, authorize("admin"), taxController.setTax);
+router38.post(
+  "/verify-password",
+  betterAuthProtect,
+  authorize("admin", "super_admin"),
+  taxController.verifyTaxPassword
+);
+router38.post(
+  "/set-tax",
+  betterAuthProtect,
+  authorize("admin", "super_admin"),
+  taxController.setTax
+);
 router38.get("/active", taxController.getActiveTax);
 var tax_routes_default = router38;
 
@@ -24907,7 +25744,10 @@ var tax_routes_default = router38;
 import { Router as Router39 } from "express";
 
 // src/modules/admin/account-deactivate/account.service.ts
-import mongoose52 from "mongoose";
+import mongoose56 from "mongoose";
+init_booking_model();
+init_booking_model2();
+init_logger();
 var getDeleteRequests = async (query) => {
   try {
     const { page = 1, limit = 10, search } = query;
@@ -25017,10 +25857,10 @@ var getDeleteRequests = async (query) => {
   }
 };
 var approveDeleteRequest = async (userId) => {
-  const session = await mongoose52.startSession();
+  const session = await mongoose56.startSession();
   try {
     session.startTransaction();
-    if (!mongoose52.Types.ObjectId.isValid(userId)) {
+    if (!mongoose56.Types.ObjectId.isValid(userId)) {
       throw new Error("Invalid user ID format");
     }
     const user = await auth_model_default.findOne({
@@ -25092,7 +25932,7 @@ var approveDeleteRequest = async (userId) => {
 };
 var rejectDeleteRequest = async (userId) => {
   try {
-    if (!mongoose52.Types.ObjectId.isValid(userId)) {
+    if (!mongoose56.Types.ObjectId.isValid(userId)) {
       throw new Error("Invalid user ID format");
     }
     const user = await auth_model_default.findOne({
@@ -25144,6 +25984,7 @@ var account_service = {
 var account_service_default = account_service;
 
 // src/modules/admin/account-deactivate/account.controller.ts
+init_logger();
 var AccountController = class {
   async getDeleteRequests(req, res, next) {
     try {
@@ -25192,19 +26033,19 @@ var router39 = Router39();
 var accountController = new AccountController();
 router39.get(
   "/delete-requests",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   accountController.getDeleteRequests
 );
 router39.patch(
   "/:userId/approve-delete",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   accountController.approveDeleteRequest
 );
 router39.patch(
   "/:userId/reject-delete",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   accountController.rejectDeleteRequest
 );
@@ -25214,6 +26055,7 @@ var account_routes_default = router39;
 import { Router as Router40 } from "express";
 
 // src/modules/admin/promotion/promotion.service.ts
+init_logger();
 var SERVICE_MODELS5 = {
   hotel: hotel_model_default,
   cab: cab_model_default,
@@ -25414,6 +26256,7 @@ var promotion_service = {
 var promotion_service_default = promotion_service;
 
 // src/modules/admin/promotion/promotion.controller.ts
+init_logger();
 var PromotionController = class {
   async getAllPromotionRequests(req, res, next) {
     try {
@@ -25556,43 +26399,43 @@ var router40 = Router40();
 var promotionController = new PromotionController();
 router40.get(
   "/",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   promotionController.getAllPromotionRequests
 );
 router40.post(
   "/assign",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   promotionController.assignPropertyPromotion
 );
 router40.patch(
   "/:id/approve",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   promotionController.approvePromotion
 );
 router40.patch(
   "/:id/rank",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   promotionController.updatePromotionRank
 );
 router40.patch(
   "/:id/duration",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   promotionController.updatePromotionDuration
 );
 router40.patch(
   "/:id/remove",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   promotionController.removePromotion
 );
 router40.delete(
   "/:id",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   promotionController.removePromotion
 );
@@ -25604,28 +26447,578 @@ var router41 = Router41();
 var controller5 = new VendorPropertyController();
 router41.get(
   "/pending",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   controller5.getPendingAdditionalProperties
 );
 router41.post(
   "/:id/approve",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   controller5.approveAdditionalProperty
 );
 router41.post(
   "/:id/reject",
-  protect,
+  betterAuthProtect,
   authorize("admin"),
   controller5.rejectAdditionalProperty
 );
 var vendorProperty_routes_default = router41;
 
-// src/modules/popularSections/popularSection.routes.ts
+// src/modules/admin/session/session.routes.ts
 import { Router as Router42 } from "express";
 
+// src/modules/admin/session/session.service.ts
+import mongoose58 from "mongoose";
+import { UAParser } from "ua-parser-js";
+
+// src/modules/auth/session.model.ts
+import mongoose57, { Schema as Schema30 } from "mongoose";
+var sessionSchema = new Schema30(
+  {
+    id: { type: String, required: false },
+    expiresAt: { type: Date, required: true, index: true },
+    token: { type: String, required: true, unique: true, index: true },
+    ipAddress: { type: String, required: false },
+    userAgent: { type: String, required: false },
+    userId: {
+      type: Schema30.Types.Mixed,
+      required: true,
+      index: true,
+      ref: "User"
+    }
+  },
+  {
+    timestamps: true,
+    collection: "session"
+    // Exactly matches Better Auth collection
+  }
+);
+var Session = mongoose57.models.Session || mongoose57.model("Session", sessionSchema);
+var session_model_default = Session;
+
+// src/modules/admin/session/session.service.ts
+function parseUserAgent(uaString) {
+  if (!uaString) {
+    return {
+      browser: "Unknown Browser",
+      browserVersion: "",
+      os: "Unknown OS",
+      osVersion: "",
+      deviceType: "desktop",
+      deviceModel: "Unknown Device",
+      deviceVendor: ""
+    };
+  }
+  const parser = new UAParser(uaString);
+  const result = parser.getResult();
+  const browser = result.browser.name || "Unknown Browser";
+  const browserVersion = result.browser.major || result.browser.version || "";
+  const os = result.os.name || "Unknown OS";
+  const osVersion = result.os.version || "";
+  let deviceType = result.device.type || "desktop";
+  if (!result.device.type) {
+    const lower = uaString.toLowerCase();
+    if (lower.includes("mobile") || lower.includes("android") || lower.includes("iphone")) {
+      deviceType = "mobile";
+    } else if (lower.includes("ipad") || lower.includes("tablet")) {
+      deviceType = "tablet";
+    }
+  }
+  const deviceModel = result.device.model || "";
+  const deviceVendor = result.device.vendor || "";
+  return {
+    browser,
+    browserVersion,
+    os,
+    osVersion,
+    deviceType,
+    deviceModel,
+    deviceVendor
+  };
+}
+var SessionService = class {
+  getSessionCollection() {
+    if (!mongoose58.connection.db) {
+      throw new Error("Database not connected");
+    }
+    return mongoose58.connection.db.collection("session");
+  }
+  getUserCollection() {
+    if (!mongoose58.connection.db) {
+      throw new Error("Database not connected");
+    }
+    return mongoose58.connection.db.collection("user");
+  }
+  /**
+   * Get all active sessions across all users & vendors with pagination, search, and device parsing
+   */
+  async getAllSessions(params) {
+    const page = Math.max(1, Number(params.page) || 1);
+    const limit = Math.max(1, Math.min(200, Number(params.limit) || 20));
+    const skip = (page - 1) * limit;
+    const now = /* @__PURE__ */ new Date();
+    const query = {
+      expiresAt: { $gt: now }
+    };
+    if (params.deviceType && params.deviceType !== "all") {
+      const dt = params.deviceType.toLowerCase();
+      if (dt === "mobile") {
+        query.userAgent = { $regex: "mobile|android|iphone", $options: "i" };
+      } else if (dt === "tablet") {
+        query.userAgent = { $regex: "ipad|tablet", $options: "i" };
+      } else if (dt === "desktop") {
+        query.userAgent = { $not: { $regex: "mobile|android|iphone|ipad|tablet", $options: "i" } };
+      }
+    }
+    if (params.role && params.role !== "all" || params.search) {
+      const userMatch = {};
+      if (params.role && params.role !== "all") {
+        userMatch.role = params.role;
+      }
+      if (params.search) {
+        const s = params.search.trim();
+        userMatch.$or = [
+          { email: { $regex: s, $options: "i" } },
+          { firstName: { $regex: s, $options: "i" } },
+          { lastName: { $regex: s, $options: "i" } },
+          { phoneNumber: { $regex: s, $options: "i" } }
+        ];
+      }
+      const matchedUsers = await auth_model_default.find(userMatch).select("_id").lean();
+      const matchedUserIds = matchedUsers.map((u) => u._id.toString());
+      const orConditions = [];
+      if (matchedUserIds.length > 0) {
+        orConditions.push(
+          { userId: { $in: matchedUserIds } },
+          {
+            userId: {
+              $in: matchedUserIds.filter((id) => mongoose58.isValidObjectId(id)).map((id) => new mongoose58.Types.ObjectId(id))
+            }
+          }
+        );
+      }
+      if (params.search) {
+        const s = params.search.trim();
+        orConditions.push(
+          { ipAddress: { $regex: s, $options: "i" } },
+          { userAgent: { $regex: s, $options: "i" } }
+        );
+      }
+      if (orConditions.length > 0) {
+        query.$or = orConditions;
+      } else {
+        query.userId = "__no_match_found__";
+      }
+    }
+    const totalActiveSessions = await session_model_default.countDocuments({ expiresAt: { $gt: now } });
+    const totalFiltered = await session_model_default.countDocuments(query);
+    const rawSessions = await session_model_default.find(query).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limit).lean();
+    const userIds = [...new Set(rawSessions.map((s) => s.userId?.toString()).filter(Boolean))];
+    const mongooseUsers = await auth_model_default.find({
+      _id: { $in: userIds.filter((id) => mongoose58.isValidObjectId(id)) }
+    }).select("firstName lastName email role avatar phoneNumber");
+    const userMap = /* @__PURE__ */ new Map();
+    for (const u of mongooseUsers) {
+      userMap.set(u._id.toString(), {
+        _id: u._id.toString(),
+        email: u.email,
+        name: [u.firstName, u.lastName].filter(Boolean).join(" ") || u.email,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        role: u.role || "user",
+        avatar: u.avatar,
+        phoneNumber: u.phoneNumber
+      });
+    }
+    const missingUserIds = userIds.filter((id) => !userMap.has(id));
+    if (missingUserIds.length > 0) {
+      const betterAuthUsers = await this.getUserCollection().find({
+        $or: [
+          { id: { $in: missingUserIds } },
+          { _id: { $in: missingUserIds.map((id) => mongoose58.isValidObjectId(id) ? new mongoose58.Types.ObjectId(id) : id) } }
+        ]
+      }).toArray();
+      for (const bu of betterAuthUsers) {
+        const id = bu.id || bu._id?.toString();
+        userMap.set(id, {
+          _id: id,
+          email: bu.email,
+          name: bu.name || [bu.firstName, bu.lastName].filter(Boolean).join(" ") || bu.email,
+          firstName: bu.firstName,
+          lastName: bu.lastName,
+          role: bu.role || "user",
+          avatar: bu.image || bu.avatar,
+          phoneNumber: bu.phoneNumber
+        });
+      }
+    }
+    const formattedSessions = rawSessions.map((session) => {
+      const user = userMap.get(session.userId?.toString()) || {
+        _id: session.userId?.toString() || "",
+        email: "Unknown User",
+        name: "Unknown User",
+        role: "user"
+      };
+      const device = parseUserAgent(session.userAgent);
+      return {
+        _id: session._id?.toString() || session.id,
+        id: session.id || session._id?.toString(),
+        token: session.token,
+        userId: session.userId?.toString(),
+        ipAddress: session.ipAddress || "Unknown IP",
+        createdAt: session.createdAt,
+        updatedAt: session.updatedAt,
+        expiresAt: session.expiresAt,
+        device,
+        user
+      };
+    });
+    return {
+      sessions: formattedSessions,
+      stats: {
+        totalActiveSessions,
+        totalFiltered,
+        uniqueUsersCount: new Set(rawSessions.map((s) => s.userId?.toString())).size
+      },
+      pagination: {
+        page,
+        limit,
+        total: totalFiltered,
+        totalPages: Math.ceil(totalFiltered / limit) || 1,
+        pages: Math.ceil(totalFiltered / limit) || 1
+      }
+    };
+  }
+  /**
+   * Get active sessions for a specific user ID
+   */
+  async getUserSessions(userId) {
+    const sessionCol = this.getSessionCollection();
+    const now = /* @__PURE__ */ new Date();
+    const query = {
+      userId,
+      expiresAt: { $gt: now }
+    };
+    const orQuery = [{ userId }];
+    if (mongoose58.isValidObjectId(userId)) {
+      orQuery.push({ userId: new mongoose58.Types.ObjectId(userId) });
+    }
+    const sessions = await session_model_default.find({
+      $or: orQuery,
+      expiresAt: { $gt: now }
+    }).sort({ updatedAt: -1, createdAt: -1 }).lean();
+    return sessions.map((session) => {
+      const device = parseUserAgent(session.userAgent);
+      return {
+        _id: session._id?.toString() || session.id,
+        id: session.id || session._id?.toString(),
+        token: session.token,
+        userId: session.userId?.toString(),
+        ipAddress: session.ipAddress || "Unknown IP",
+        createdAt: session.createdAt,
+        updatedAt: session.updatedAt,
+        expiresAt: session.expiresAt,
+        device
+      };
+    });
+  }
+  /**
+   * Revoke an individual session
+   */
+  async revokeSession(sessionId) {
+    const orClauses = [{ id: sessionId }, { token: sessionId }];
+    if (mongoose58.isValidObjectId(sessionId)) {
+      orClauses.push({ _id: new mongoose58.Types.ObjectId(sessionId) });
+    }
+    const result = await session_model_default.deleteOne({ $or: orClauses });
+    return result.deletedCount > 0;
+  }
+  /**
+   * Revoke other sessions for a specific user except current token
+   */
+  async revokeOtherSessions(userId, currentToken) {
+    const orClauses = [{ userId }];
+    if (mongoose58.isValidObjectId(userId)) {
+      orClauses.push({ userId: new mongoose58.Types.ObjectId(userId) });
+    }
+    const query = {
+      $or: orClauses
+    };
+    if (currentToken && currentToken !== "better-auth-session") {
+      query.token = { $ne: currentToken };
+    }
+    const result = await session_model_default.deleteMany(query);
+    return result.deletedCount;
+  }
+  /**
+   * Revoke all sessions for a specific user (Force sign out everywhere)
+   */
+  async revokeAllUserSessions(userId) {
+    const orClauses = [{ userId }];
+    if (mongoose58.isValidObjectId(userId)) {
+      orClauses.push({ userId: new mongoose58.Types.ObjectId(userId) });
+    }
+    const result = await session_model_default.deleteMany({ $or: orClauses });
+    return result.deletedCount;
+  }
+};
+
+// src/modules/admin/session/session.controller.ts
+init_logger();
+var sessionService = new SessionService();
+var SessionController = class {
+  /**
+   * GET /api/v1/admin/sessions
+   * List all active sessions across all users & vendors
+   */
+  getAllSessions = async (req, res) => {
+    try {
+      const { page, limit, search, role, deviceType } = req.query;
+      const result = await sessionService.getAllSessions({
+        page: page ? Number(page) : void 0,
+        limit: limit ? Number(limit) : void 0,
+        search: typeof search === "string" ? search : void 0,
+        role: typeof role === "string" ? role : void 0,
+        deviceType: typeof deviceType === "string" ? deviceType : void 0
+      });
+      return res.status(200).json({
+        success: true,
+        data: result
+      });
+    } catch (error) {
+      logger_default.error("Error fetching admin sessions:", error.message);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Failed to fetch active sessions"
+      });
+    }
+  };
+  /**
+   * GET /api/v1/admin/sessions/user/:userId
+   * List all active sessions for a specific user
+   */
+  getUserSessions = async (req, res) => {
+    try {
+      const userId = Array.isArray(req.params.userId) ? req.params.userId[0] : req.params.userId;
+      if (!userId) {
+        return res.status(400).json({
+          success: false,
+          message: "User ID is required"
+        });
+      }
+      const sessions = await sessionService.getUserSessions(userId);
+      return res.status(200).json({
+        success: true,
+        data: {
+          userId,
+          total: sessions.length,
+          sessions
+        }
+      });
+    } catch (error) {
+      logger_default.error("Error fetching user sessions:", error.message);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Failed to fetch user sessions"
+      });
+    }
+  };
+  /**
+   * DELETE /api/v1/admin/sessions/:sessionId
+   * Terminate/revoke an individual session
+   */
+  revokeSession = async (req, res) => {
+    try {
+      const sessionId = Array.isArray(req.params.sessionId) ? req.params.sessionId[0] : req.params.sessionId;
+      if (!sessionId) {
+        return res.status(400).json({
+          success: false,
+          message: "Session ID is required"
+        });
+      }
+      const revoked = await sessionService.revokeSession(sessionId);
+      if (!revoked) {
+        return res.status(404).json({
+          success: false,
+          message: "Session not found or already expired"
+        });
+      }
+      return res.status(200).json({
+        success: true,
+        message: "Device session revoked successfully"
+      });
+    } catch (error) {
+      logger_default.error("Error revoking session:", error.message);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Failed to revoke session"
+      });
+    }
+  };
+  /**
+   * DELETE /api/v1/admin/sessions/user/:userId
+   * Force sign out a user from all devices
+   */
+  revokeAllUserSessions = async (req, res) => {
+    try {
+      const userId = Array.isArray(req.params.userId) ? req.params.userId[0] : req.params.userId;
+      if (!userId) {
+        return res.status(400).json({
+          success: false,
+          message: "User ID is required"
+        });
+      }
+      const count = await sessionService.revokeAllUserSessions(userId);
+      return res.status(200).json({
+        success: true,
+        message: `Terminated ${count} active session(s) across all devices`,
+        count
+      });
+    } catch (error) {
+      logger_default.error("Error revoking all user sessions:", error.message);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Failed to revoke user sessions"
+      });
+    }
+  };
+  /**
+   * GET /api/v1/admin/sessions/my-sessions
+   * List sessions for the current authenticated admin
+   */
+  getMySessions = async (req, res) => {
+    try {
+      const userId = req.user?._id || req.user?.id;
+      if (!userId) {
+        return res.status(400).json({
+          success: false,
+          message: "User ID could not be identified"
+        });
+      }
+      const sessions = await sessionService.getUserSessions(userId.toString());
+      let currentToken = "";
+      if (req.headers.authorization?.startsWith("Bearer ")) {
+        currentToken = req.headers.authorization.split(" ")[1]?.trim();
+      }
+      const sessionsWithCurrent = sessions.map((s) => ({
+        ...s,
+        isCurrent: Boolean(
+          currentToken && (s.token === currentToken || s.id === currentToken || s._id === currentToken)
+        )
+      }));
+      if (sessionsWithCurrent.length > 0 && !sessionsWithCurrent.some((s) => s.isCurrent)) {
+        sessionsWithCurrent[0].isCurrent = true;
+      }
+      const page = req.query.page ? Math.max(1, Number(req.query.page)) : void 0;
+      const limit = req.query.limit ? Math.max(1, Math.min(100, Number(req.query.limit))) : void 0;
+      const total = sessionsWithCurrent.length;
+      let pagedSessions = sessionsWithCurrent;
+      if (page && limit) {
+        const skip = (page - 1) * limit;
+        pagedSessions = sessionsWithCurrent.slice(skip, skip + limit);
+      }
+      return res.status(200).json({
+        success: true,
+        data: {
+          userId,
+          total,
+          sessions: pagedSessions,
+          pagination: {
+            page: page || 1,
+            limit: limit || total,
+            total,
+            totalPages: limit ? Math.ceil(total / limit) || 1 : 1
+          }
+        }
+      });
+    } catch (error) {
+      logger_default.error("Error fetching my sessions:", error.message);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Failed to fetch user sessions"
+      });
+    }
+  };
+  /**
+   * DELETE /api/v1/admin/sessions/revoke-other-sessions
+   * Revoke all other sessions except the current one
+   */
+  revokeOtherSessions = async (req, res) => {
+    try {
+      const userId = req.user?._id || req.user?.id;
+      if (!userId) {
+        return res.status(400).json({
+          success: false,
+          message: "User ID could not be identified"
+        });
+      }
+      let currentToken = "";
+      if (req.headers.authorization?.startsWith("Bearer ")) {
+        currentToken = req.headers.authorization.split(" ")[1]?.trim();
+      }
+      const count = await sessionService.revokeOtherSessions(userId.toString(), currentToken);
+      return res.status(200).json({
+        success: true,
+        message: `Revoked ${count} other active session(s)`,
+        data: { revokedCount: count }
+      });
+    } catch (error) {
+      logger_default.error("Error revoking other sessions:", error.message);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Failed to revoke other sessions"
+      });
+    }
+  };
+};
+
+// src/modules/admin/session/session.routes.ts
+var router42 = Router42();
+var sessionController = new SessionController();
+router42.get(
+  "/",
+  betterAuthProtect,
+  authorize("admin", "super_admin"),
+  sessionController.getAllSessions
+);
+router42.get(
+  "/my-sessions",
+  betterAuthProtect,
+  authorize("admin", "super_admin"),
+  sessionController.getMySessions
+);
+router42.delete(
+  "/revoke-other-sessions",
+  betterAuthProtect,
+  authorize("admin", "super_admin"),
+  sessionController.revokeOtherSessions
+);
+router42.get(
+  "/user/:userId",
+  betterAuthProtect,
+  authorize("admin", "super_admin"),
+  sessionController.getUserSessions
+);
+router42.delete(
+  "/:sessionId",
+  betterAuthProtect,
+  authorize("admin", "super_admin"),
+  sessionController.revokeSession
+);
+router42.delete(
+  "/user/:userId",
+  betterAuthProtect,
+  authorize("admin", "super_admin"),
+  sessionController.revokeAllUserSessions
+);
+var session_routes_default = router42;
+
+// src/modules/popularSections/popularSection.routes.ts
+import { Router as Router43 } from "express";
+
 // src/modules/popularSections/popularSection.controller.ts
+init_logger();
 var PopularSectionController = class {
   /**
    * Get active sections (public)
@@ -25785,10 +27178,10 @@ var PopularSectionController = class {
 var popularSectionController = new PopularSectionController();
 
 // src/modules/popularSections/popularSection.routes.ts
-var router42 = Router42();
-router42.get("/", (req, res, next) => {
+var router43 = Router43();
+router43.get("/", (req, res, next) => {
   if (req.baseUrl.includes("/admin")) {
-    return protect(req, res, () => {
+    return betterAuthProtect(req, res, () => {
       return authorize("admin")(req, res, () => {
         return popularSectionController.getAllSections(req, res, next);
       });
@@ -25796,22 +27189,22 @@ router42.get("/", (req, res, next) => {
   }
   return popularSectionController.getActiveSections(req, res, next);
 });
-router42.get("/active", popularSectionController.getActiveSections);
-router42.get("/all", protect, authorize("admin"), popularSectionController.getAllSections);
-router42.post("/", protect, authorize("admin"), popularSectionController.createSection);
-router42.put("/:id", protect, authorize("admin"), popularSectionController.updateSection);
-router42.patch("/:id/toggle-active", protect, authorize("admin"), popularSectionController.toggleActive);
-router42.delete("/:id", protect, authorize("admin"), popularSectionController.deleteSection);
-router42.post("/reorder", protect, authorize("admin"), popularSectionController.reorderSections);
-router42.post("/reset-defaults", protect, authorize("admin"), popularSectionController.resetDefaults);
-var popularSection_routes_default = router42;
+router43.get("/active", popularSectionController.getActiveSections);
+router43.get("/all", betterAuthProtect, authorize("admin"), popularSectionController.getAllSections);
+router43.post("/", betterAuthProtect, authorize("admin"), popularSectionController.createSection);
+router43.put("/:id", betterAuthProtect, authorize("admin"), popularSectionController.updateSection);
+router43.patch("/:id/toggle-active", betterAuthProtect, authorize("admin"), popularSectionController.toggleActive);
+router43.delete("/:id", betterAuthProtect, authorize("admin"), popularSectionController.deleteSection);
+router43.post("/reorder", betterAuthProtect, authorize("admin"), popularSectionController.reorderSections);
+router43.post("/reset-defaults", betterAuthProtect, authorize("admin"), popularSectionController.resetDefaults);
+var popularSection_routes_default = router43;
 
 // src/modules/blog/routes/blog.public.routes.ts
-import { Router as Router43 } from "express";
+import { Router as Router44 } from "express";
 
 // src/modules/blog/models/post.model.ts
-import mongoose53, { Schema as Schema30 } from "mongoose";
-var blogSEOSchema = new Schema30(
+import mongoose59, { Schema as Schema31 } from "mongoose";
+var blogSEOSchema = new Schema31(
   {
     metaTitle: { type: String, trim: true, maxlength: 100 },
     metaDescription: { type: String, trim: true, maxlength: 250 },
@@ -25825,7 +27218,7 @@ var blogSEOSchema = new Schema30(
   },
   { _id: false }
 );
-var blogPostSchema = new Schema30(
+var blogPostSchema = new Schema31(
   {
     title: {
       type: String,
@@ -25860,7 +27253,7 @@ var blogPostSchema = new Schema30(
       maxlength: 200
     },
     authorId: {
-      type: Schema30.Types.ObjectId,
+      type: Schema31.Types.ObjectId,
       ref: "User",
       required: [true, "Author reference is required"],
       index: true
@@ -25897,13 +27290,13 @@ var blogPostSchema = new Schema30(
     },
     categories: [
       {
-        type: Schema30.Types.ObjectId,
+        type: Schema31.Types.ObjectId,
         ref: "BlogCategory"
       }
     ],
     tags: [
       {
-        type: Schema30.Types.ObjectId,
+        type: Schema31.Types.ObjectId,
         ref: "BlogTag"
       }
     ],
@@ -25942,12 +27335,12 @@ blogPostSchema.index({ authorId: 1, status: 1 });
 blogPostSchema.index({ categories: 1, status: 1 });
 blogPostSchema.index({ tags: 1, status: 1 });
 blogPostSchema.index({ title: "text", excerpt: "text", content: "text" });
-var BlogPost = mongoose53.models.BlogPost || mongoose53.model("BlogPost", blogPostSchema);
+var BlogPost = mongoose59.models.BlogPost || mongoose59.model("BlogPost", blogPostSchema);
 var post_model_default = BlogPost;
 
 // src/modules/blog/models/category.model.ts
-import mongoose54, { Schema as Schema31 } from "mongoose";
-var blogCategorySchema = new Schema31(
+import mongoose60, { Schema as Schema32 } from "mongoose";
+var blogCategorySchema = new Schema32(
   {
     name: {
       type: String,
@@ -25969,7 +27362,7 @@ var blogCategorySchema = new Schema31(
       maxlength: 500
     },
     parentId: {
-      type: Schema31.Types.ObjectId,
+      type: Schema32.Types.ObjectId,
       ref: "BlogCategory",
       default: null
     },
@@ -25984,12 +27377,12 @@ var blogCategorySchema = new Schema31(
   }
 );
 blogCategorySchema.index({ parentId: 1 });
-var BlogCategory = mongoose54.models.BlogCategory || mongoose54.model("BlogCategory", blogCategorySchema);
+var BlogCategory = mongoose60.models.BlogCategory || mongoose60.model("BlogCategory", blogCategorySchema);
 var category_model_default = BlogCategory;
 
 // src/modules/blog/models/tag.model.ts
-import mongoose55, { Schema as Schema32 } from "mongoose";
-var blogTagSchema = new Schema32(
+import mongoose61, { Schema as Schema33 } from "mongoose";
+var blogTagSchema = new Schema33(
   {
     name: {
       type: String,
@@ -26010,21 +27403,21 @@ var blogTagSchema = new Schema32(
     timestamps: true
   }
 );
-var BlogTag = mongoose55.models.BlogTag || mongoose55.model("BlogTag", blogTagSchema);
+var BlogTag = mongoose61.models.BlogTag || mongoose61.model("BlogTag", blogTagSchema);
 var tag_model_default = BlogTag;
 
 // src/modules/blog/models/revision.model.ts
-import mongoose56, { Schema as Schema33 } from "mongoose";
-var blogRevisionSchema = new Schema33(
+import mongoose62, { Schema as Schema34 } from "mongoose";
+var blogRevisionSchema = new Schema34(
   {
     postId: {
-      type: Schema33.Types.ObjectId,
+      type: Schema34.Types.ObjectId,
       ref: "BlogPost",
       required: true,
       index: true
     },
     editorId: {
-      type: Schema33.Types.ObjectId,
+      type: Schema34.Types.ObjectId,
       ref: "User",
       required: true
     },
@@ -26050,15 +27443,15 @@ var blogRevisionSchema = new Schema33(
   }
 );
 blogRevisionSchema.index({ postId: 1, revisionNumber: -1 });
-var BlogRevision = mongoose56.models.BlogRevision || mongoose56.model("BlogRevision", blogRevisionSchema);
+var BlogRevision = mongoose62.models.BlogRevision || mongoose62.model("BlogRevision", blogRevisionSchema);
 var revision_model_default = BlogRevision;
 
 // src/modules/blog/models/author.model.ts
-import mongoose57, { Schema as Schema34 } from "mongoose";
-var blogAuthorProfileSchema = new Schema34(
+import mongoose63, { Schema as Schema35 } from "mongoose";
+var blogAuthorProfileSchema = new Schema35(
   {
     userId: {
-      type: Schema34.Types.ObjectId,
+      type: Schema35.Types.ObjectId,
       ref: "User",
       required: true,
       unique: true,
@@ -26112,15 +27505,15 @@ var blogAuthorProfileSchema = new Schema34(
     timestamps: true
   }
 );
-var BlogAuthorProfile = mongoose57.models.BlogAuthorProfile || mongoose57.model(
+var BlogAuthorProfile = mongoose63.models.BlogAuthorProfile || mongoose63.model(
   "BlogAuthorProfile",
   blogAuthorProfileSchema
 );
 var author_model_default = BlogAuthorProfile;
 
 // src/modules/blog/models/redirect.model.ts
-import mongoose58, { Schema as Schema35 } from "mongoose";
-var blogRedirectSchema = new Schema35(
+import mongoose64, { Schema as Schema36 } from "mongoose";
+var blogRedirectSchema = new Schema36(
   {
     oldPath: {
       type: String,
@@ -26144,15 +27537,15 @@ var blogRedirectSchema = new Schema35(
     timestamps: true
   }
 );
-var BlogRedirect = mongoose58.models.BlogRedirect || mongoose58.model("BlogRedirect", blogRedirectSchema);
+var BlogRedirect = mongoose64.models.BlogRedirect || mongoose64.model("BlogRedirect", blogRedirectSchema);
 var redirect_model_default = BlogRedirect;
 
 // src/modules/blog/models/view.model.ts
-import mongoose59, { Schema as Schema36 } from "mongoose";
-var blogPostViewSchema = new Schema36(
+import mongoose65, { Schema as Schema37 } from "mongoose";
+var blogPostViewSchema = new Schema37(
   {
     postId: {
-      type: Schema36.Types.ObjectId,
+      type: Schema37.Types.ObjectId,
       ref: "BlogPost",
       required: true,
       index: true
@@ -26180,28 +27573,29 @@ var blogPostViewSchema = new Schema36(
   }
 );
 blogPostViewSchema.index({ postId: 1, viewedAt: -1 });
-var BlogPostView = mongoose59.models.BlogPostView || mongoose59.model("BlogPostView", blogPostViewSchema);
+var BlogPostView = mongoose65.models.BlogPostView || mongoose65.model("BlogPostView", blogPostViewSchema);
 var view_model_default = BlogPostView;
 
 // src/modules/blog/services/blog.service.ts
 import slugify from "slugify";
 
 // src/shared/services/googleIndexing.service.ts
+init_logger();
 import { google } from "googleapis";
 import path2 from "path";
-import fs3 from "fs";
+import fs2 from "fs";
 var SCOPES = ["https://www.googleapis.com/auth/indexing"];
 var getKeyFilePath = () => {
   const directPath = path2.resolve(
     process.cwd(),
     "src/shared/config/google-indexing-key.json"
   );
-  if (fs3.existsSync(directPath)) return directPath;
+  if (fs2.existsSync(directPath)) return directPath;
   const altPath = path2.resolve(
     process.cwd(),
     "backend/src/shared/config/google-indexing-key.json"
   );
-  if (fs3.existsSync(altPath)) return altPath;
+  if (fs2.existsSync(altPath)) return altPath;
   return "./src/shared/config/google-indexing-key.json";
 };
 var googleIndexingService = {
@@ -26212,18 +27606,18 @@ var googleIndexingService = {
   notifyUrlUpdate: async (url) => {
     try {
       const keyFile = getKeyFilePath();
-      if (!fs3.existsSync(keyFile)) {
+      if (!fs2.existsSync(keyFile)) {
         logger_default.warn(
           `[Google Indexing API] Keyfile not found at ${keyFile}. Skipping ping.`
         );
         return;
       }
-      const auth = new google.auth.GoogleAuth({
+      const auth2 = new google.auth.GoogleAuth({
         keyFile,
         scopes: SCOPES
       });
-      const client = await auth.getClient();
-      const indexing = google.indexing({ version: "v3", auth: client });
+      const client2 = await auth2.getClient();
+      const indexing = google.indexing({ version: "v3", auth: client2 });
       const res = await indexing.urlNotifications.publish({
         requestBody: {
           url,
@@ -26246,18 +27640,18 @@ var googleIndexingService = {
   notifyUrlDelete: async (url) => {
     try {
       const keyFile = getKeyFilePath();
-      if (!fs3.existsSync(keyFile)) {
+      if (!fs2.existsSync(keyFile)) {
         logger_default.warn(
           `[Google Indexing API] Keyfile not found at ${keyFile}. Skipping ping.`
         );
         return;
       }
-      const auth = new google.auth.GoogleAuth({
+      const auth2 = new google.auth.GoogleAuth({
         keyFile,
         scopes: SCOPES
       });
-      const client = await auth.getClient();
-      const indexing = google.indexing({ version: "v3", auth: client });
+      const client2 = await auth2.getClient();
+      const indexing = google.indexing({ version: "v3", auth: client2 });
       const res = await indexing.urlNotifications.publish({
         requestBody: {
           url,
@@ -26656,8 +28050,8 @@ import nodemailer2 from "nodemailer";
 import jwt5 from "jsonwebtoken";
 
 // src/modules/blog/models/invitation.model.ts
-import mongoose60, { Schema as Schema37 } from "mongoose";
-var blogInvitationSchema = new Schema37(
+import mongoose66, { Schema as Schema38 } from "mongoose";
+var blogInvitationSchema = new Schema38(
   {
     email: {
       type: String,
@@ -26667,7 +28061,7 @@ var blogInvitationSchema = new Schema37(
       index: true
     },
     invitedBy: {
-      type: Schema37.Types.ObjectId,
+      type: Schema38.Types.ObjectId,
       ref: "User",
       required: true
     },
@@ -26698,8 +28092,239 @@ var blogInvitationSchema = new Schema37(
   }
 );
 blogInvitationSchema.index({ email: 1, expiresAt: 1 });
-var BlogInvitation = mongoose60.models.BlogInvitation || mongoose60.model("BlogInvitation", blogInvitationSchema);
+var BlogInvitation = mongoose66.models.BlogInvitation || mongoose66.model("BlogInvitation", blogInvitationSchema);
 var invitation_model_default = BlogInvitation;
+
+// src/modules/employee/employee.model.ts
+import mongoose67, { Schema as Schema39 } from "mongoose";
+import bcrypt4 from "bcryptjs";
+var DEFAULT_ROLE_PERMISSIONS = {
+  super_admin: {
+    posts: "full",
+    publishing: "full",
+    seoMetadata: "full",
+    categories: "full",
+    mediaLibrary: "full"
+  },
+  admin: {
+    posts: "full",
+    publishing: "full",
+    seoMetadata: "full",
+    categories: "full",
+    mediaLibrary: "full"
+  },
+  blog_editor: {
+    posts: "full",
+    publishing: "full",
+    seoMetadata: "full",
+    categories: "full",
+    mediaLibrary: "full"
+  },
+  blog_author: {
+    posts: "draft_only",
+    publishing: "blocked",
+    seoMetadata: "draft_only",
+    categories: "blocked",
+    mediaLibrary: "full"
+  },
+  seo_manager: {
+    posts: "full",
+    publishing: "full",
+    seoMetadata: "full",
+    categories: "full",
+    mediaLibrary: "full"
+  },
+  reviewer: {
+    posts: "full",
+    publishing: "blocked",
+    seoMetadata: "blocked",
+    categories: "blocked",
+    mediaLibrary: "full"
+  },
+  analyst: {
+    posts: "hidden",
+    publishing: "hidden",
+    seoMetadata: "blocked",
+    categories: "hidden",
+    mediaLibrary: "hidden"
+  }
+};
+var permissionsSchema = new Schema39(
+  {
+    posts: {
+      type: String,
+      enum: ["full", "draft_only", "blocked", "hidden"],
+      default: "draft_only"
+    },
+    publishing: {
+      type: String,
+      enum: ["full", "draft_only", "blocked", "hidden"],
+      default: "blocked"
+    },
+    seoMetadata: {
+      type: String,
+      enum: ["full", "draft_only", "blocked", "hidden"],
+      default: "hidden"
+    },
+    categories: {
+      type: String,
+      enum: ["full", "draft_only", "blocked", "hidden"],
+      default: "blocked"
+    },
+    mediaLibrary: {
+      type: String,
+      enum: ["full", "draft_only", "blocked", "hidden"],
+      default: "full"
+    }
+  },
+  { _id: false }
+);
+var employeeSchema = new Schema39(
+  {
+    employeeId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true
+    },
+    email: {
+      type: String,
+      required: [true, "Employee email is required"],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      index: true
+    },
+    password: {
+      type: String,
+      select: false,
+      minlength: [8, "Password must be at least 8 characters"]
+    },
+    name: {
+      type: String,
+      required: [true, "Employee name is required"],
+      trim: true
+    },
+    firstName: { type: String, trim: true },
+    lastName: { type: String, trim: true },
+    phoneNumber: { type: String, trim: true },
+    avatar: { type: String, trim: true },
+    department: {
+      type: String,
+      enum: ["editorial", "marketing", "seo", "operations", "engineering", "support"],
+      default: "editorial"
+    },
+    role: {
+      type: String,
+      enum: [
+        "super_admin",
+        "admin",
+        "blog_editor",
+        "blog_author",
+        "seo_manager",
+        "reviewer",
+        "analyst"
+      ],
+      required: true,
+      default: "blog_author"
+    },
+    permissions: {
+      type: permissionsSchema,
+      default: () => DEFAULT_ROLE_PERMISSIONS.blog_author
+    },
+    status: {
+      type: String,
+      enum: ["invited", "active", "suspended", "terminated"],
+      default: "invited"
+    },
+    authorProfile: {
+      type: Schema39.Types.ObjectId,
+      ref: "BlogAuthorProfile"
+    },
+    invitedBy: {
+      type: Schema39.Types.ObjectId,
+      ref: "Employee"
+    },
+    joinedAt: { type: Date },
+    lastLoginAt: { type: Date },
+    isActive: { type: Boolean, default: true }
+  },
+  { timestamps: true }
+);
+employeeSchema.pre("save", async function() {
+  if (this.isModified("role") && !this.isModified("permissions")) {
+    const defaultPerms = DEFAULT_ROLE_PERMISSIONS[this.role];
+    if (defaultPerms) {
+      this.permissions = { ...defaultPerms };
+    }
+  }
+  if (this.isModified("password") && this.password) {
+    this.password = await bcrypt4.hash(this.password, 12);
+  }
+  if (!this.employeeId) {
+    const randomHex = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const year = (/* @__PURE__ */ new Date()).getFullYear();
+    this.employeeId = `EMP-${year}-${randomHex}`;
+  }
+});
+employeeSchema.post("save", async function(doc) {
+  if (doc?.password) {
+    try {
+      const db2 = mongoose67.connection.db;
+      if (db2) {
+        const empIdStr = doc._id.toString();
+        await db2.collection("account").updateOne(
+          {
+            $or: [
+              { userId: doc._id, providerId: "credential" },
+              { userId: empIdStr, providerId: "credential" },
+              { accountId: empIdStr, providerId: "credential" }
+            ]
+          },
+          {
+            $set: {
+              userId: doc._id,
+              accountId: empIdStr,
+              providerId: "credential",
+              password: doc.password,
+              updatedAt: /* @__PURE__ */ new Date()
+            },
+            $setOnInsert: {
+              createdAt: doc.createdAt || /* @__PURE__ */ new Date()
+            }
+          },
+          { upsert: true }
+        );
+        await db2.collection("users").updateOne(
+          { _id: doc._id },
+          {
+            $set: {
+              email: doc.email,
+              name: doc.name || `${doc.firstName || ""} ${doc.lastName || ""}`.trim() || doc.email,
+              role: doc.role,
+              avatar: doc.avatar,
+              emailVerified: true,
+              isEmployee: true,
+              updatedAt: /* @__PURE__ */ new Date()
+            },
+            $setOnInsert: {
+              createdAt: doc.createdAt || /* @__PURE__ */ new Date()
+            }
+          },
+          { upsert: true }
+        );
+      }
+    } catch (syncErr) {
+      console.error("Failed to sync Better Auth account on employee save:", syncErr?.message || syncErr);
+    }
+  }
+});
+employeeSchema.methods.comparePassword = async function(candidatePassword) {
+  if (!this.password) return false;
+  return bcrypt4.compare(candidatePassword, this.password);
+};
+var Employee = mongoose67.models.Employee || mongoose67.model("Employee", employeeSchema);
+var employee_model_default = Employee;
 
 // src/modules/blog/services/invitation.service.ts
 import slugify2 from "slugify";
@@ -26831,6 +28456,25 @@ var invitationService = {
       user.providers = user.providers || { local: { isVerified: true } };
       user.providers.local = { isVerified: true };
       await user.save();
+    }
+    try {
+      await employee_model_default.findOneAndUpdate(
+        { email: targetEmail },
+        {
+          $set: {
+            name: options.name || user.firstName || "Writer",
+            email: targetEmail,
+            role: invitation.assignedRole,
+            status: "active",
+            joinedAt: /* @__PURE__ */ new Date(),
+            isActive: true
+          },
+          ...options.password && { $set: { password: options.password } }
+        },
+        { upsert: true, new: true }
+      );
+    } catch (empErr) {
+      console.error("Employee sync on accept invitation:", empErr);
     }
     invitation.acceptedAt = /* @__PURE__ */ new Date();
     await invitation.save();
@@ -27019,19 +28663,19 @@ var acceptInvitation = async (req, res) => {
 };
 
 // src/modules/blog/routes/blog.public.routes.ts
-var router43 = Router43();
-router43.get("/", getPublicPosts);
-router43.get("/categories", getPublicCategories);
-router43.get("/tags", getPublicTags);
-router43.get("/authors/:slug", getPublicAuthor);
-router43.get("/invitations/verify", verifyInvitation);
-router43.post("/invitations/accept", optionalProtect, acceptInvitation);
-router43.get("/:slug", getPublicPostBySlug);
-router43.post("/:slug/view", recordPostView);
-var blog_public_routes_default = router43;
+var router44 = Router44();
+router44.get("/", getPublicPosts);
+router44.get("/categories", getPublicCategories);
+router44.get("/tags", getPublicTags);
+router44.get("/authors/:slug", getPublicAuthor);
+router44.get("/invitations/verify", verifyInvitation);
+router44.post("/invitations/accept", betterAuthOptionalProtect, acceptInvitation);
+router44.get("/:slug", getPublicPostBySlug);
+router44.post("/:slug/view", recordPostView);
+var blog_public_routes_default = router44;
 
 // src/modules/blog/routes/blog.admin.routes.ts
-import { Router as Router44 } from "express";
+import { Router as Router45 } from "express";
 
 // src/modules/blog/controllers/blog.admin.controller.ts
 var getAdminPosts = async (req, res) => {
@@ -27394,69 +29038,336 @@ var checkArticleOwnership = async (req, res, next) => {
 };
 
 // src/modules/blog/routes/blog.admin.routes.ts
-var router44 = Router44();
-router44.use(protect);
-router44.use(requireBlogRole("blog_author", "blog_editor", "seo_manager"));
-router44.get("/posts", getAdminPosts);
-router44.post("/posts", createPost);
-router44.get("/posts/:id", getAdminPostById);
-router44.patch("/posts/:id", checkArticleOwnership, updatePost);
-router44.delete("/posts/:id", checkArticleOwnership, deletePost);
-router44.post("/posts/:id/submit", checkArticleOwnership, submitForReview);
-router44.post(
+var router45 = Router45();
+router45.use(betterAuthProtect);
+router45.use(requireBlogRole("blog_author", "blog_editor", "seo_manager"));
+router45.get("/posts", getAdminPosts);
+router45.post("/posts", createPost);
+router45.get("/posts/:id", getAdminPostById);
+router45.patch("/posts/:id", checkArticleOwnership, updatePost);
+router45.delete("/posts/:id", checkArticleOwnership, deletePost);
+router45.post("/posts/:id/submit", checkArticleOwnership, submitForReview);
+router45.post(
   "/posts/:id/approve",
   requireBlogRole("blog_editor"),
   approvePost
 );
-router44.post(
+router45.post(
   "/posts/:id/reject",
   requireBlogRole("blog_editor"),
   rejectPost
 );
-router44.post(
+router45.post(
   "/posts/:id/publish",
   requireBlogRole("blog_editor"),
   publishPost
 );
-router44.post(
+router45.post(
   "/posts/:id/archive",
   requireBlogRole("blog_editor"),
   archivePost
 );
-router44.get("/posts/:id/revisions", getRevisions);
-router44.get("/categories", getAdminCategories);
-router44.post(
+router45.get("/posts/:id/revisions", getRevisions);
+router45.get("/categories", getAdminCategories);
+router45.post(
   "/categories",
   requireBlogRole("blog_editor", "seo_manager"),
   createCategory
 );
-router44.patch(
+router45.patch(
   "/categories/:id",
   requireBlogRole("blog_editor", "seo_manager"),
   updateCategory
 );
-router44.delete(
+router45.delete(
   "/categories/:id",
   requireBlogRole("blog_editor", "seo_manager"),
   deleteCategory
 );
-router44.get("/tags", getAdminTags);
-router44.post(
+router45.get("/tags", getAdminTags);
+router45.post(
   "/tags",
   requireBlogRole("blog_editor", "seo_manager"),
   createTag
 );
-router44.delete(
+router45.delete(
   "/tags/:id",
   requireBlogRole("blog_editor", "seo_manager"),
   deleteTag
 );
-router44.post("/invitations", requireBlogRole(), createInvitation);
-router44.get("/invitations", requireBlogRole(), listInvitations);
-router44.get("/authors", listAuthors);
-var blog_admin_routes_default = router44;
+router45.post("/invitations", requireBlogRole(), createInvitation);
+router45.get("/invitations", requireBlogRole(), listInvitations);
+router45.get("/authors", listAuthors);
+var blog_admin_routes_default = router45;
+
+// src/modules/employee/employee.routes.ts
+import { Router as Router46 } from "express";
+
+// src/modules/employee/jobApplication.model.ts
+import mongoose68, { Schema as Schema40 } from "mongoose";
+var jobApplicationSchema = new Schema40(
+  {
+    name: {
+      type: String,
+      required: [true, "Applicant name is required"],
+      trim: true
+    },
+    email: {
+      type: String,
+      required: [true, "Applicant email is required"],
+      lowercase: true,
+      trim: true,
+      index: true
+    },
+    phoneNumber: {
+      type: String,
+      trim: true
+    },
+    roleApplied: {
+      type: String,
+      enum: [
+        "blog_author",
+        "blog_editor",
+        "seo_manager",
+        "reviewer",
+        "analyst",
+        "other"
+      ],
+      required: true,
+      default: "blog_author"
+    },
+    portfolioUrl: {
+      type: String,
+      trim: true
+    },
+    resumeUrl: {
+      type: String,
+      trim: true
+    },
+    experience: {
+      type: String,
+      trim: true
+    },
+    coverLetter: {
+      type: String,
+      trim: true,
+      maxlength: 3e3
+    },
+    status: {
+      type: String,
+      enum: ["pending", "reviewed", "shortlisted", "rejected", "invited"],
+      default: "pending",
+      index: true
+    },
+    adminNotes: {
+      type: String,
+      trim: true
+    },
+    reviewedBy: {
+      type: Schema40.Types.ObjectId,
+      ref: "Employee"
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+jobApplicationSchema.index({ email: 1, roleApplied: 1 });
+var JobApplication = mongoose68.models.JobApplication || mongoose68.model("JobApplication", jobApplicationSchema);
+var jobApplication_model_default = JobApplication;
+
+// src/modules/employee/employee.controller.ts
+import jwt6 from "jsonwebtoken";
+var JWT_SECRET = process.env.JWT_SECRET || "trivllo-secret-key";
+var applyJob = async (req, res) => {
+  try {
+    const {
+      name,
+      email,
+      phoneNumber,
+      roleApplied,
+      portfolioUrl,
+      resumeUrl,
+      experience,
+      coverLetter
+    } = req.body;
+    if (!name || !email || !roleApplied) {
+      res.status(400).json({
+        success: false,
+        message: "Name, email, and role applied are required"
+      });
+      return;
+    }
+    const existing = await jobApplication_model_default.findOne({
+      email: email.toLowerCase().trim(),
+      roleApplied,
+      status: { $in: ["pending", "reviewed", "shortlisted"] }
+    });
+    if (existing) {
+      res.status(409).json({
+        success: false,
+        message: "You have already submitted an active application for this role. Our editorial team will get in touch shortly!"
+      });
+      return;
+    }
+    const application = await jobApplication_model_default.create({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      phoneNumber: phoneNumber?.trim(),
+      roleApplied,
+      portfolioUrl: portfolioUrl || void 0,
+      resumeUrl: resumeUrl || void 0,
+      experience: experience || void 0,
+      coverLetter: coverLetter || void 0,
+      status: "pending"
+    });
+    res.status(201).json({
+      success: true,
+      message: "Thank you! Your application has been received. Our editorial team will review your portfolio and send you an onboarding invitation if shortlisted.",
+      data: application
+    });
+  } catch (error) {
+    console.error("Job Application Error:", error);
+    res.status(500).json({
+      success: false,
+      message: error?.message || "Internal server error submitting application"
+    });
+  }
+};
+var listJobApplications = async (req, res) => {
+  try {
+    const { status, role } = req.query;
+    const filter = {};
+    if (status) filter.status = status;
+    if (role) filter.roleApplied = role;
+    const applications = await jobApplication_model_default.find(filter).sort({ createdAt: -1 });
+    res.status(200).json({ success: true, data: applications });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error?.message });
+  }
+};
+var updateJobApplicationStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, adminNotes } = req.body;
+    const app2 = await jobApplication_model_default.findByIdAndUpdate(
+      id,
+      {
+        ...status && { status },
+        ...adminNotes !== void 0 && { adminNotes }
+      },
+      { new: true }
+    );
+    if (!app2) {
+      res.status(404).json({ success: false, message: "Application not found" });
+      return;
+    }
+    res.status(200).json({ success: true, data: app2 });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error?.message });
+  }
+};
+var loginEmployee = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      res.status(400).json({
+        success: false,
+        message: "Email and password are required"
+      });
+      return;
+    }
+    const employee = await employee_model_default.findOne({
+      email: email.toLowerCase().trim()
+    }).select("+password");
+    if (!employee || !employee.password) {
+      res.status(401).json({
+        success: false,
+        message: "Invalid employee credentials"
+      });
+      return;
+    }
+    const isMatch = await employee.comparePassword(password);
+    if (!isMatch) {
+      res.status(401).json({
+        success: false,
+        message: "Invalid employee credentials"
+      });
+      return;
+    }
+    if (employee.status !== "active") {
+      res.status(403).json({
+        success: false,
+        message: `Employee account is ${employee.status}. Please contact an administrator.`
+      });
+      return;
+    }
+    employee.lastLoginAt = /* @__PURE__ */ new Date();
+    await employee.save();
+    const token = jwt6.sign(
+      {
+        id: employee._id,
+        email: employee.email,
+        role: employee.role,
+        isEmployee: true
+      },
+      JWT_SECRET,
+      { expiresIn: "7d" }
+    );
+    res.status(200).json({
+      success: true,
+      token,
+      data: {
+        id: employee._id,
+        employeeId: employee.employeeId,
+        email: employee.email,
+        name: employee.name,
+        role: employee.role,
+        permissions: employee.permissions,
+        department: employee.department
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error?.message });
+  }
+};
+var getEmployeeMe = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.user?._id;
+    const employee = await employee_model_default.findById(userId);
+    if (!employee) {
+      res.status(404).json({ success: false, message: "Employee profile not found" });
+      return;
+    }
+    res.status(200).json({
+      success: true,
+      data: employee
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error?.message });
+  }
+};
+var listEmployees = async (_req, res) => {
+  try {
+    const employees = await employee_model_default.find().select("-password").sort({ createdAt: -1 });
+    res.status(200).json({ success: true, data: employees });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error?.message });
+  }
+};
+
+// src/modules/employee/employee.routes.ts
+var router46 = Router46();
+router46.post("/jobs/apply", applyJob);
+router46.post("/login", loginEmployee);
+router46.get("/me", betterAuthProtect, getEmployeeMe);
+router46.get("/jobs/applications", betterAuthProtect, authorize("admin", "super_admin"), listJobApplications);
+router46.patch("/jobs/applications/:id", betterAuthProtect, authorize("admin", "super_admin"), updateJobApplicationStatus);
+router46.get("/list", betterAuthProtect, authorize("admin", "super_admin"), listEmployees);
+var employee_routes_default = router46;
 
 // src/shared/middlewares/errorHandler.ts
+init_logger();
 var errorHandler = (err, req, res, next) => {
   let statusCode = err.statusCode || 500;
   let message = err.message || err.error?.description || err.description || (typeof err === "string" ? err : null) || "Server Error";
@@ -27488,7 +29399,7 @@ var allowedOrigins = [
 ].filter(Boolean);
 function isOriginAllowed(origin) {
   if (allowedOrigins.includes(origin)) return true;
-  if (origin === "https://trivllo.com" || origin.endsWith(".trivllo.com") || origin.includes("helix-fawn.vercel.app") || /^https:\/\/.*trivll?o.*\.vercel\.app$/.test(origin)) {
+  if (origin === "https://trivllo.com" || origin.endsWith(".trivllo.com") || /^https:\/\/.*trivll?o.*\.vercel\.app$/.test(origin)) {
     return true;
   }
   return false;
@@ -27500,7 +29411,9 @@ app.use(
       if (isOriginAllowed(origin)) {
         return callback(null, true);
       }
-      const corsError = new Error(`CORS blocked: Origin ${origin} is not allowed`);
+      const corsError = new Error(
+        `CORS blocked: Origin ${origin} is not allowed`
+      );
       corsError.statusCode = 403;
       return callback(corsError);
     },
@@ -27528,7 +29441,7 @@ app.use(
   })
 );
 app.use("/api", (req, res, next) => {
-  if (req.originalUrl.includes("/auth/google") || req.originalUrl.includes("/auth/facebook") || req.originalUrl.includes("/auth/apple")) {
+  if (req.originalUrl.startsWith("/api/auth")) {
     return next();
   }
   const fetchDest = req.headers["sec-fetch-dest"];
@@ -27550,8 +29463,9 @@ var limiter = rateLimit2({
   legacyHeaders: false
 });
 app.use("/api", limiter);
+app.all("/api/auth/*splat", toNodeHandler(auth));
+app.all("/api/auth", toNodeHandler(auth));
 app.use(express.json({ limit: "10kb" }));
-app.use(passport2.initialize());
 if (process.env.NODE_ENV === "development") {
   app.use(morgan("dev"));
 }
@@ -27597,10 +29511,13 @@ app.use("/api/v1/admin/tax", tax_routes_default);
 app.use("/api/v1/admin/account-deactivate", account_routes_default);
 app.use("/api/v1/admin/promotions", promotion_routes_default);
 app.use("/api/v1/admin/vendor-properties", vendorProperty_routes_default);
+app.use("/api/v1/admin/sessions", session_routes_default);
 app.use("/api/v1/popular-sections", popularSection_routes_default);
 app.use("/api/v1/admin/popular-sections", popularSection_routes_default);
 app.use("/api/v1/blogs", blog_public_routes_default);
 app.use("/api/v1/admin/blogs", blog_admin_routes_default);
+app.use("/api/v1/employees", employee_routes_default);
+app.use("/api/v1/jobs", employee_routes_default);
 app.use(errorHandler);
 var app_default = app;
 

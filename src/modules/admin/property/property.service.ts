@@ -19,6 +19,7 @@ import TourCompany from "../../tour/company/tour.model.js";
 import AdventureCompany from "../../adventure/category/adventure.model.js";
 import Promotion from "../promotion/promotion.model.js";
 import DeletedProperty from "./deletedProperty.model.js";
+import cloudinary from "../../../shared/config/cloudinary.js";
 
 const serviceModelMap: Record<string, any> = {
   hotel: Hotel,
@@ -681,6 +682,110 @@ export const updateBusinessRank = async (
     await business.save();
 
     return business;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const updatePropertyImages = async (
+  identifier: any,
+  payload: {
+    images: any[];
+    serviceType?: string;
+    propertyId?: string;
+  },
+) => {
+  try {
+    const { images, serviceType, propertyId } = payload;
+
+    if (!Array.isArray(images)) {
+      throw new Error("Images array is required");
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(identifier)) {
+      throw new Error("Invalid ID provided");
+    }
+
+    let targetBusiness: any = null;
+    let resolvedServiceType = serviceType || "hotel";
+
+    // 1. Try finding by propertyId directly if provided
+    if (propertyId && mongoose.Types.ObjectId.isValid(propertyId)) {
+      const TargetModel = serviceModelMap[resolvedServiceType] || Hotel;
+      targetBusiness = await TargetModel.findById(propertyId);
+      if (!targetBusiness) {
+        for (const [sType, Model] of Object.entries(serviceModelMap)) {
+          const found = await Model.findById(propertyId);
+          if (found) {
+            targetBusiness = found;
+            resolvedServiceType = sType;
+            break;
+          }
+        }
+      }
+    }
+
+    // 2. If not found, try finding with identifier directly as business _id
+    if (!targetBusiness) {
+      const DirectModel = serviceModelMap[resolvedServiceType] || Hotel;
+      targetBusiness = await DirectModel.findById(identifier);
+      if (!targetBusiness) {
+        for (const [sType, Model] of Object.entries(serviceModelMap)) {
+          const found = await Model.findById(identifier);
+          if (found) {
+            targetBusiness = found;
+            resolvedServiceType = sType;
+            break;
+          }
+        }
+      }
+    }
+
+    // 3. If not found, identifier might be a vendorId
+    if (!targetBusiness) {
+      const vendor = await Vendor.findById(identifier);
+      if (vendor) {
+        resolvedServiceType = vendor.serviceType || resolvedServiceType;
+        const ServiceModel = serviceModelMap[resolvedServiceType] || Hotel;
+
+        if (vendor.activePropertyId) {
+          targetBusiness = await ServiceModel.findById(vendor.activePropertyId);
+        }
+        if (!targetBusiness) {
+          targetBusiness = await ServiceModel.findOne({ vendorId: vendor._id });
+        }
+      }
+    }
+
+    if (!targetBusiness) {
+      throw new Error("Target property not found to update images");
+    }
+
+    // Cloudinary cleanup for removed images if public_id was present
+    const remainingPublicIds = new Set(
+      images.map((img: any) => img?.public_id).filter(Boolean),
+    );
+    if (Array.isArray(targetBusiness.images)) {
+      for (const img of targetBusiness.images) {
+        if (img?.public_id && !remainingPublicIds.has(img.public_id)) {
+          try {
+            await cloudinary.uploader.destroy(img.public_id, {
+              resource_type: (img as any).resource_type || "image",
+            });
+          } catch (destroyErr) {
+            // non-blocking
+          }
+        }
+      }
+    }
+
+    targetBusiness.images = images;
+    await targetBusiness.save();
+
+    return {
+      propertyId: targetBusiness._id,
+      images: targetBusiness.images,
+    };
   } catch (error) {
     throw error;
   }
@@ -1409,6 +1514,7 @@ export class PropertyService {
   getPropertyDetail = getPropertyDetail;
   approveVendor = approveVendor;
   updateBusinessRank = updateBusinessRank;
+  updatePropertyImages = updatePropertyImages;
   markIssue = markIssue;
   verifySection = verifySection;
   rejectVendor = rejectVendor;
@@ -1428,6 +1534,7 @@ const property_service = {
   getPropertyDetail,
   approveVendor,
   updateBusinessRank,
+  updatePropertyImages,
   markIssue,
   verifySection,
   rejectVendor,
