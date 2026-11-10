@@ -22,21 +22,38 @@ export function isRoleAllowedForOrigin(userOrRole: any = "user", origin: string 
   const role = typeof userOrRole === "string" ? userOrRole : userOrRole?.role || "user";
   const isVendor = typeof userOrRole === "object" ? Boolean(userOrRole?.isVendor || userOrRole?.vendorId) : false;
 
-  // Admin portal (:3002 or admin.*)
-  if (lower.includes("3002") || lower.includes("admin.")) {
+  // Admin portal (:3002, admin.trivllo.com, *-admin.vercel.app, admin-*.vercel.app)
+  if (
+    lower.includes("3002") ||
+    lower.includes("admin.") ||
+    lower.includes("-admin.") ||
+    lower.includes("admin-") ||
+    lower.includes("-admin-")
+  ) {
     return ADMIN_ROLES.includes(role);
   }
-  // Vendor portal (:3001 or vendor.*)
-  if (lower.includes("3001") || lower.includes("vendor.")) {
+
+  // Vendor portal (:3001, partner.trivllo.com, vendor.trivllo.com, *-vendor*, *-partner*)
+  if (
+    lower.includes("3001") ||
+    lower.includes("vendor.") ||
+    lower.includes("partner.") ||
+    lower.includes("-vendor") ||
+    lower.includes("vendor-") ||
+    lower.includes("-partner") ||
+    lower.includes("partner-")
+  ) {
     return role === "vendor" || isVendor;
   }
+
   // Customer frontend (:3000 or customer facing domain)
   // Regular users, blog editors, SEO managers, reviewers, and admins can browse & book on customer frontend
   if (
     lower.includes("3000") ||
     (lower.includes("trivllo.com") &&
       !lower.includes("admin.") &&
-      !lower.includes("vendor."))
+      !lower.includes("vendor.") &&
+      !lower.includes("partner."))
   ) {
     return role !== "vendor" && !isVendor;
   }
@@ -47,13 +64,20 @@ async function resolveUserFromBearerToken(token: string): Promise<any | null> {
   if (!token || token === "better-auth-session") return null;
 
   try {
-    // 1. Try finding in Better Auth database session collection
+    // 1. Try finding in Better Auth database session collection (support both 'session' and 'sessions')
     const db = mongoose.connection.db;
     if (db) {
-      const sessionDoc = await db.collection("session").findOne({
+      let sessionDoc = await db.collection("session").findOne({
         token,
         expiresAt: { $gt: new Date() },
       });
+
+      if (!sessionDoc) {
+        sessionDoc = await db.collection("sessions").findOne({
+          token,
+          expiresAt: { $gt: new Date() },
+        });
+      }
 
       if (sessionDoc?.userId) {
         let user = await User.findById(sessionDoc.userId);
@@ -69,7 +93,10 @@ async function resolveUserFromBearerToken(token: string): Promise<any | null> {
 
   try {
     // 2. Try legacy JWT verification
-    const decoded: any = jwt.verify(token, process.env.JWT_ACCESS_SECRET as string);
+    const decoded: any = jwt.verify(
+      token,
+      (process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || "default_secret") as string
+    );
     if (decoded?.id) {
       const user = await User.findById(decoded.id);
       if (user) return user;
@@ -94,6 +121,15 @@ export const betterAuthProtect = async (req: any, res: any, next: NextFunction) 
     if (bearerToken && bearerToken !== "better-auth-session") {
       const bearerUser = await resolveUserFromBearerToken(bearerToken);
       if (bearerUser) {
+        // Auto-detect vendor status if user has a Vendor record in MongoDB
+        if (!bearerUser.isVendor && bearerUser.role !== "vendor") {
+          const vendor = await Vendor.findOne({ userId: bearerUser._id }).select("_id");
+          if (vendor) {
+            bearerUser.isVendor = true;
+            bearerUser.role = "vendor";
+          }
+        }
+
         if (!isRoleAllowedForOrigin(bearerUser, origin)) {
           return res.status(403).json({
             success: false,
@@ -118,8 +154,19 @@ export const betterAuthProtect = async (req: any, res: any, next: NextFunction) 
     });
 
     if (session && session.user) {
-      // Enforce portal isolation: Do NOT let cookies bleed across localhost ports
-      if (!isRoleAllowedForOrigin(session.user, origin)) {
+      // Auto-detect vendor status for session user if they have a Vendor record
+      let isVendorUser = (session.user as any).role === "vendor" || (session.user as any).isVendor;
+      if (!isVendorUser && session.user.id) {
+        const v = await Vendor.findOne({ userId: session.user.id }).select("_id");
+        if (v) isVendorUser = true;
+      }
+
+      const userToCheck = isVendorUser
+        ? { ...session.user, role: "vendor", isVendor: true }
+        : session.user;
+
+      // Enforce portal isolation: Do NOT let cookies bleed across portals
+      if (!isRoleAllowedForOrigin(userToCheck, origin)) {
         return res.status(401).json({
           success: false,
           message: "Session is not authorized for this portal",
