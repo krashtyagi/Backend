@@ -44,7 +44,31 @@ export const getVendorMe = async (userId: any) => {
     const vendor = await Vendor.findOne({ userId });
 
     if (!vendor) {
-      throw new Error("Vendor not found");
+      return {
+        vendor: {
+          vendorId: null,
+          propertyId: null,
+          status: "draft",
+          currentStep: 1,
+          registrationStep: 1,
+          rejectedSteps: [],
+          rejectionReasons: {},
+          isSubmitted: false,
+          serviceType: "hotel",
+          logo: user.avatar || null,
+        },
+        businessDetails: null,
+        serviceDetails: null,
+        approvedData: null,
+        user: {
+          id: user._id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          role: "vendor",
+          isVendor: true,
+        },
+      };
     }
 
     // BANK

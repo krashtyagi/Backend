@@ -37,6 +37,7 @@ export const auth = betterAuth({
     "https://www.trivllo.com",
     "https://admin.trivllo.com",
     "https://partner.trivllo.com",
+    "https://vendor.trivllo.com",
   ],
 
   emailAndPassword: {
