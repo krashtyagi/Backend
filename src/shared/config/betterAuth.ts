@@ -175,6 +175,26 @@ export const auth = betterAuth({
         }
       }
     }),
+    after: createAuthMiddleware(async (ctx) => {
+      try {
+        if (ctx.path.startsWith("/callback")) {
+          const sessionToken =
+            (ctx.context as any)?.session?.token ||
+            (ctx.context as any)?.newSession?.session?.token ||
+            (ctx.context as any)?.sessionToken;
+          const location =
+            (ctx as any).getHeader?.("Location") ||
+            (ctx as any).responseHeader?.get?.("Location") ||
+            (ctx as any).responseHeaders?.get?.("location");
+          if (location && sessionToken && !location.includes("token=")) {
+            const sep = location.includes("?") ? "&" : "?";
+            (ctx as any).setHeader?.("Location", `${location}${sep}token=${sessionToken}`);
+          }
+        }
+      } catch (err: any) {
+        console.error("Better Auth after callback hook error:", err?.message || err);
+      }
+    }),
   },
 
   databaseHooks: {
@@ -233,8 +253,12 @@ export const auth = betterAuth({
   },
 
   advanced: {
+    crossSubDomainCookies: {
+      enabled: process.env.NODE_ENV === "production",
+      domain: process.env.COOKIE_DOMAIN || ".trivllo.com",
+    },
     defaultCookieAttributes: {
-      sameSite: "lax",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       secure: process.env.NODE_ENV === "production",
     },
   },
