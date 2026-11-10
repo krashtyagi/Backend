@@ -41,7 +41,14 @@ export const getDashboardStats = async (query: any = {}, vendor: any) => {
       {
         $group: {
           _id: null,
-          totalRevenue: { $sum: "$pricing.totalAmount" },
+          totalRevenue: {
+            $sum: {
+              $ifNull: [
+                "$pricing.baseAmount",
+                { $subtract: ["$pricing.totalAmount", { $ifNull: ["$pricing.taxAmount", 0] }] },
+              ],
+            },
+          },
         },
       },
     ]);
@@ -101,7 +108,14 @@ export const getDashboardAnalytics = async (query: any = {}, vendor: any) => {
             year: { $year: "$createdAt" },
             month: { $month: "$createdAt" },
           },
-          totalRevenue: { $sum: "$pricing.totalAmount" },
+          totalRevenue: {
+            $sum: {
+              $ifNull: [
+                "$pricing.baseAmount",
+                { $subtract: ["$pricing.totalAmount", { $ifNull: ["$pricing.taxAmount", 0] }] },
+              ],
+            },
+          },
         },
       },
       {

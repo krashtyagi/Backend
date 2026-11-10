@@ -538,8 +538,29 @@ export const changePassword = async (userId: any, oldPassword: any, newPassword:
     const user = await User.findById(userId).select("+password");
     if (!user) throw new Error("User not found");
 
-    const isMatch = await user.comparePassword(oldPassword);
-    if (!isMatch) throw new Error("Old password is incorrect");
+    let isMatch = false;
+    if (user.password) {
+      isMatch = await user.comparePassword(oldPassword);
+    }
+
+    if (!isMatch) {
+      const mongooseModule = await import("mongoose");
+      const db = mongooseModule.default.connection.db;
+      if (db) {
+        const account = await db.collection("account").findOne({
+          $or: [
+            { userId: user._id, providerId: "credential" },
+            { userId: user._id.toString(), providerId: "credential" },
+          ],
+        });
+        if (account?.password) {
+          const bcrypt = (await import("bcryptjs")).default;
+          isMatch = await bcrypt.compare(oldPassword, account.password);
+        }
+      }
+    }
+
+    if (!isMatch) throw new Error("Current password is incorrect");
 
     user.password = newPassword;
     await user.save();

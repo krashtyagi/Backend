@@ -28,7 +28,7 @@ export interface IDeleteRequest {
 export interface IUser extends Document {
   email?: string;
   password?: string;
-  role: "user" | "vendor" | "admin" | "super_admin" | "blog_author" | "blog_editor" | "seo_manager";
+  role: "user" | "vendor" | "admin" | "super_admin";
   isVendor: boolean;
   firstName?: string;
   lastName?: string;
@@ -68,15 +68,7 @@ const userSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: [
-        "user",
-        "vendor",
-        "admin",
-        "super_admin",
-        "blog_author",
-        "blog_editor",
-        "seo_manager",
-      ],
+      enum: ["user", "vendor", "admin", "super_admin"],
       default: "user",
     },
     isVendor: {
@@ -144,6 +136,42 @@ userSchema.pre("save", async function () {
     this.password = await bcrypt.hash(this.password, 12);
   } catch (error) {
     throw error;
+  }
+});
+
+// Sync password hash to Better Auth account collection whenever user is saved
+userSchema.post("save", async function (doc) {
+  if (doc?.password) {
+    try {
+      const db = mongoose.connection.db;
+      if (db) {
+        const userIdStr = doc._id.toString();
+        await db.collection("account").updateOne(
+          {
+            $or: [
+              { userId: doc._id, providerId: "credential" },
+              { userId: userIdStr, providerId: "credential" },
+              { accountId: userIdStr, providerId: "credential" },
+            ],
+          },
+          {
+            $set: {
+              userId: doc._id,
+              accountId: userIdStr,
+              providerId: "credential",
+              password: doc.password,
+              updatedAt: new Date(),
+            },
+            $setOnInsert: {
+              createdAt: doc.createdAt || new Date(),
+            },
+          },
+          { upsert: true }
+        );
+      }
+    } catch (syncErr: any) {
+      console.error("Failed to sync Better Auth account on user save:", syncErr?.message || syncErr);
+    }
   }
 });
 

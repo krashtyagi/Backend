@@ -310,24 +310,6 @@ export class AuthController {
     }
   };
 
-  public changePassword = async (
-    req: Request,
-    res: Response,
-  ): Promise<void | Response> => {
-    try {
-      const { oldPassword, newPassword } = req.body;
-      const userId = (req as any).user?.id || (req as any).user?._id;
-      const result = await authService.changePassword(
-        userId,
-        oldPassword,
-        newPassword,
-      );
-      return res.status(200).json({ success: true, message: result.message });
-    } catch (error: any) {
-      return res.status(400).json({ success: false, message: error.message });
-    }
-  };
-
   // WhatsApp auth
 
   public whatsappSignup = async (
@@ -547,6 +529,43 @@ export class AuthController {
       return res.status(400).json({
         success: false,
         message: error.message,
+      });
+    }
+  };
+
+  public changePassword = async (
+    req: Request,
+    res: Response,
+  ): Promise<void | Response> => {
+    try {
+      const userId = (req as any).user?._id || (req as any).user?.id;
+      const { oldPassword, currentPassword, newPassword } = req.body;
+      const pwd = oldPassword || currentPassword;
+
+      if (!pwd || !newPassword) {
+        return res.status(400).json({
+          success: false,
+          message: "Current password and new password are required",
+        });
+      }
+
+      if (newPassword.length < 8) {
+        return res.status(400).json({
+          success: false,
+          message: "New password must be at least 8 characters long",
+        });
+      }
+
+      const result = await authService.changePassword(userId, pwd, newPassword);
+
+      return res.status(200).json({
+        success: true,
+        message: result.message,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        message: error.message || "Failed to change password",
       });
     }
   };

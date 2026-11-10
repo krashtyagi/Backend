@@ -9,6 +9,9 @@ const userController = new UserController();
 // GET all users (admin)
 router.get("/", protect, authorize("admin"), userController.getAllUsers);
 
+// GET single user profile
+router.get("/:userId", protect, authorize("admin", "super_admin"), userController.getUserById);
+
 //Get user booking history list
 router.get(
   "/:userId/bookings",

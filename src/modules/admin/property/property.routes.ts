@@ -22,6 +22,14 @@ router.patch(
   propertyController.updateBusinessRank,
 );
 
+// property gallery images reordering & indexing
+router.patch(
+  "/:id/images",
+  protect,
+  authorize("admin"),
+  propertyController.updatePropertyImages,
+);
+
 // listings (rooms for hotel, packages for tour)
 router.get(
   "/:vendorId/listings",

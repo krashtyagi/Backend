@@ -1911,7 +1911,7 @@ export const getVendorDashboard = async (
   ] = await Promise.all([
     Booking.countDocuments({
       hotelId: { $in: hotelIds },
-      createdAt: { $gte: today },
+      status: { $ne: "cancelled" },
     }),
 
     Booking.countDocuments({
@@ -1936,14 +1936,28 @@ export const getVendorDashboard = async (
       {
         $match: {
           hotelId: { $in: hotelIds },
-          paymentStatus: "paid",
-          createdAt: { $gte: startOfMonth },
+          status: { $ne: "cancelled" },
+          $or: [
+            { paymentStatus: "paid" },
+            { status: { $in: ["confirmed", "checked_in", "staying", "checked_out"] } },
+          ],
         },
       },
       {
         $group: {
           _id: null,
-          total: { $sum: "$totalAmount" },
+          total: {
+            $sum: {
+              $subtract: [
+                "$totalAmount",
+                { $ifNull: ["$taxAmount", { $ifNull: ["$totalTax", 0] }] },
+              ],
+            },
+          },
+          grossTotal: { $sum: "$totalAmount" },
+          taxTotal: {
+            $sum: { $ifNull: ["$taxAmount", { $ifNull: ["$totalTax", 0] }] },
+          },
         },
       },
     ]),
@@ -1982,7 +1996,14 @@ export const getVendorDashboard = async (
             year: { $year: "$createdAt" },
             month: { $month: "$createdAt" },
           },
-          revenue: { $sum: "$totalAmount" },
+          revenue: {
+            $sum: {
+              $subtract: [
+                "$totalAmount",
+                { $ifNull: ["$taxAmount", { $ifNull: ["$totalTax", 0] }] },
+              ],
+            },
+          },
         },
       },
     ]),
@@ -2031,7 +2052,9 @@ export const getVendorDashboard = async (
       .lean(),
   ]);
 
-  const totalRevenue = totalRevenueAgg[0]?.total || 0;
+  const totalRevenue = Number((totalRevenueAgg[0]?.total || 0).toFixed(2));
+  const grossRevenue = Number((totalRevenueAgg[0]?.grossTotal || 0).toFixed(2));
+  const taxDeducted = Number((totalRevenueAgg[0]?.taxTotal || 0).toFixed(2));
   const roomTypesTotal = roomTypeTotalAgg[0]?.total;
   let totalRooms =
     typeof roomTypesTotal === "number" && roomTypesTotal > 0
@@ -2101,6 +2124,8 @@ export const getVendorDashboard = async (
       todayCheckIns,
       todayCheckOuts,
       totalRevenue,
+      grossRevenue,
+      taxDeducted,
     },
 
     roomSummary: {

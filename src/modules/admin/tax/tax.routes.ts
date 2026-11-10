@@ -6,7 +6,19 @@ import { authorize } from "../../../shared/middlewares/roleMiddleware.js";
 const router = Router();
 const taxController = new TaxController();
 
-router.post("/set-tax", protect, authorize("admin"), taxController.setTax);
+router.post(
+  "/verify-password",
+  protect,
+  authorize("admin", "super_admin"),
+  taxController.verifyTaxPassword,
+);
+
+router.post(
+  "/set-tax",
+  protect,
+  authorize("admin", "super_admin"),
+  taxController.setTax,
+);
 
 router.get("/active", taxController.getActiveTax);
 

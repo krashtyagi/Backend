@@ -4,7 +4,8 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
-import passport from "passport";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./shared/config/betterAuth.js";
 
 import authRoutes from "./modules/auth/auth.routes.js";
 import userRoutes from "./modules/users/user.routes.js";
@@ -49,11 +50,12 @@ import adminTaxRoutes from "./modules/admin/tax/tax.routes.js";
 import adminAccountDeactivateRoutes from "./modules/admin/account-deactivate/account.routes.js";
 import adminPromotionRoutes from "./modules/admin/promotion/promotion.routes.js";
 import adminVendorPropertyRoutes from "./modules/admin/vendorProperty/vendorProperty.routes.js";
+import adminSessionRoutes from "./modules/admin/session/session.routes.js";
 import popularSectionRoutes from "./modules/popularSections/popularSection.routes.js";
 import blogPublicRoutes from "./modules/blog/routes/blog.public.routes.js";
 import blogAdminRoutes from "./modules/blog/routes/blog.admin.routes.js";
+import employeeRoutes from "./modules/employee/employee.routes.js";
 import { errorHandler } from "./shared/middlewares/errorHandler.js";
-import "./shared/config/passport.js";
 
 const app: Application = express();
 
@@ -70,11 +72,9 @@ const allowedOrigins: string[] = [
 function isOriginAllowed(origin: string): boolean {
   if (allowedOrigins.includes(origin)) return true;
 
-  // Allow production & preview domains for trivllo / helix
   if (
     origin === "https://trivllo.com" ||
     origin.endsWith(".trivllo.com") ||
-    origin.includes("helix-fawn.vercel.app") ||
     /^https:\/\/.*trivll?o.*\.vercel\.app$/.test(origin)
   ) {
     return true;
@@ -98,7 +98,9 @@ app.use(
         return callback(null, true);
       }
 
-      const corsError: any = new Error(`CORS blocked: Origin ${origin} is not allowed`);
+      const corsError: any = new Error(
+        `CORS blocked: Origin ${origin} is not allowed`,
+      );
       corsError.statusCode = 403;
       return callback(corsError);
     },
@@ -129,12 +131,8 @@ app.use(
 
 // ── Block direct browser address-bar navigation to /api endpoints ──
 app.use("/api", (req: Request, res: Response, next: NextFunction) => {
-  // Allow OAuth redirects through browser navigation
-  if (
-    req.originalUrl.includes("/auth/google") ||
-    req.originalUrl.includes("/auth/facebook") ||
-    req.originalUrl.includes("/auth/apple")
-  ) {
+  // Allow Better Auth requests through browser navigation (OAuth redirects)
+  if (req.originalUrl.startsWith("/api/auth")) {
     return next();
   }
 
@@ -162,9 +160,11 @@ const limiter = rateLimit({
 });
 app.use("/api", limiter);
 
-app.use(express.json({ limit: "10kb" }));
+// Better Auth handler - mounted before express.json()
+app.all("/api/auth/*splat", toNodeHandler(auth));
+app.all("/api/auth", toNodeHandler(auth));
 
-app.use(passport.initialize());
+app.use(express.json({ limit: "10kb" }));
 
 if (process.env.NODE_ENV === "development") {
   app.use(morgan("dev"));
@@ -230,12 +230,17 @@ app.use("/api/v1/admin/tax", adminTaxRoutes);
 app.use("/api/v1/admin/account-deactivate", adminAccountDeactivateRoutes);
 app.use("/api/v1/admin/promotions", adminPromotionRoutes);
 app.use("/api/v1/admin/vendor-properties", adminVendorPropertyRoutes);
+app.use("/api/v1/admin/sessions", adminSessionRoutes);
 app.use("/api/v1/popular-sections", popularSectionRoutes);
 app.use("/api/v1/admin/popular-sections", popularSectionRoutes);
 
 // blog CMS
 app.use("/api/v1/blogs", blogPublicRoutes);
 app.use("/api/v1/admin/blogs", blogAdminRoutes);
+
+// employees & jobs
+app.use("/api/v1/employees", employeeRoutes);
+app.use("/api/v1/jobs", employeeRoutes);
 
 app.use(errorHandler);
 

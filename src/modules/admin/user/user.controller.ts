@@ -88,4 +88,32 @@ export class UserController {
       next(error);
     }
   }
+
+  // Get user profile by ID
+  public async getUserById(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const userId = Array.isArray(req.params.userId) ? req.params.userId[0] : req.params.userId;
+      const user = await userService.getUserById(userId);
+
+      if (!user) {
+        res.status(404).json({
+          success: false,
+          message: "User not found",
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: user,
+      });
+    } catch (error) {
+      logger.error("Controller Error: getUserById", error);
+      next(error);
+    }
+  }
 }

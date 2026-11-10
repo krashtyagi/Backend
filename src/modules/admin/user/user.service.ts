@@ -10,21 +10,22 @@ import GenericBooking from "../../multiServiceBookings/booking.model.js";
 
 export const getAllUsers = async (query: any) => {
   try {
-    const {
-      page = 1,
-
-      limit = 10,
-
-      search,
-
-      status,
-    } = query;
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.max(1, Math.min(200, Number(query.limit) || 10));
+    const { search, status, role } = query;
 
     const skip = (page - 1) * limit;
 
-    const matchStage: any = {
-      role: "user",
-    };
+    const matchStage: any = {};
+
+    // ROLE FILTER
+    // By default, include all platform customer/staff accounts (regular users, blog editors, blog authors, seo managers, reviewers)
+    // Only exclude pure vendor accounts unless explicitly requested
+    if (role && role !== "all") {
+      matchStage.role = role;
+    } else {
+      matchStage.role = { $nin: ["vendor"] };
+    }
 
     // STATUS FILTER
     if (status === "active") {
@@ -144,6 +145,8 @@ export const getAllUsers = async (query: any) => {
 
           avatar: 1,
 
+          role: 1,
+
           isActive: 1,
 
           createdAt: 1,
@@ -186,9 +189,9 @@ export const getAllUsers = async (query: any) => {
 
     const result: any = await User.aggregate(pipeline as any);
 
-    const users = result[0].data;
+    const users = result[0]?.data || [];
 
-    const total = result[0].totalCount[0]?.count || 0;
+    const total = result[0]?.totalCount[0]?.count || 0;
 
     return {
       users,
@@ -199,6 +202,8 @@ export const getAllUsers = async (query: any) => {
         limit: Number(limit),
 
         total,
+
+        totalPages: Math.ceil(total / Number(limit)) || 1,
       },
     };
   } catch (error) {
@@ -351,7 +356,21 @@ export const getUserBookings = async (userId: any, query: any) => {
       skip + Number(limit),
     );
 
+    let userDoc: any = null;
+    if (mongoose.isValidObjectId(userId)) {
+      userDoc = await User.findById(userId).select("firstName lastName email phoneNumber role isActive avatar createdAt");
+    }
+    if (!userDoc && mongoose.connection.db) {
+      userDoc = await mongoose.connection.db.collection("user").findOne({
+        $or: [
+          { id: userId },
+          ...(mongoose.isValidObjectId(userId) ? [{ _id: new mongoose.Types.ObjectId(userId) }] : []),
+        ],
+      });
+    }
+
     return {
+      user: userDoc,
       bookings: paginatedBookings,
 
       pagination: {
@@ -863,11 +882,28 @@ export const updateUserStatus = async (userId: any, body: any) => {
   }
 };
 
+export const getUserById = async (userId: any) => {
+  let userDoc: any = null;
+  if (mongoose.isValidObjectId(userId)) {
+    userDoc = await User.findById(userId).select("-password");
+  }
+  if (!userDoc && mongoose.connection.db) {
+    userDoc = await mongoose.connection.db.collection("user").findOne({
+      $or: [
+        { id: userId },
+        ...(mongoose.isValidObjectId(userId) ? [{ _id: new mongoose.Types.ObjectId(userId) }] : []),
+      ],
+    });
+  }
+  return userDoc;
+};
+
 export class UserService {
   getAllUsers = getAllUsers;
   getUserBookings = getUserBookings;
   getBookingDetail = getBookingDetail;
   updateUserStatus = updateUserStatus;
+  getUserById = getUserById;
 }
 
 export const userService = new UserService();
@@ -877,6 +913,7 @@ const user_service = {
   getUserBookings,
   getBookingDetail,
   updateUserStatus,
+  getUserById,
 };
 
 export default user_service;

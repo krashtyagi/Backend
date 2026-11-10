@@ -57,6 +57,41 @@ export class PropertyController {
     }
   }
 
+  // update property images & ordering
+  public async updatePropertyImages(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const { images, serviceType, propertyId } = req.body;
+      const { id } = req.params;
+
+      if (!Array.isArray(images)) {
+        res.status(400).json({
+          success: false,
+          message: "Images array is required",
+        });
+        return;
+      }
+
+      const result = await propertyService.updatePropertyImages(id, {
+        images,
+        serviceType,
+        propertyId,
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Property image index and layout updated successfully",
+        data: result,
+      });
+    } catch (error) {
+      logger.error("Controller Error: updatePropertyImages", error);
+      next(error);
+    }
+  }
+
   //vendor property detail
   public async getPropertyDetail(
     req: Request,

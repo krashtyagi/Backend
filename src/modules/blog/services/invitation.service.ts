@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import BlogInvitation from "../models/invitation.model.js";
 import BlogAuthorProfile from "../models/author.model.js";
 import User from "../../auth/auth.model.js";
+import Employee from "../../employee/employee.model.js";
 import slugify from "slugify";
 
 // Helper to create transport
@@ -166,7 +167,7 @@ export const invitationService = {
         email: targetEmail,
         password: options.password,
         firstName: options.name || "Writer",
-        role: invitation.assignedRole,
+        role: invitation.assignedRole as any,
         isVendor: false,
         isActive: true,
         providers: {
@@ -174,7 +175,7 @@ export const invitationService = {
         },
       });
     } else {
-      user.role = invitation.assignedRole;
+      user.role = invitation.assignedRole as any;
       if (options.password && options.password.length >= 8) {
         // Assign plain password; User model pre('save') hook will hash it once
         user.password = options.password;
@@ -185,6 +186,27 @@ export const invitationService = {
       user.providers = user.providers || { local: { isVerified: true } };
       user.providers.local = { isVerified: true };
       await user.save();
+    }
+
+    // Also sync to Employee model
+    try {
+      await Employee.findOneAndUpdate(
+        { email: targetEmail },
+        {
+          $set: {
+            name: options.name || user.firstName || "Writer",
+            email: targetEmail,
+            role: invitation.assignedRole as any,
+            status: "active",
+            joinedAt: new Date(),
+            isActive: true,
+          },
+          ...(options.password && { $set: { password: options.password } }),
+        },
+        { upsert: true, new: true }
+      );
+    } catch (empErr) {
+      console.error("Employee sync on accept invitation:", empErr);
     }
 
     // Mark invitation accepted
