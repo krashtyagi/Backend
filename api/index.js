@@ -1555,7 +1555,8 @@ var auth = betterAuth({
     "https://trivllo.com",
     "https://www.trivllo.com",
     "https://admin.trivllo.com",
-    "https://partner.trivllo.com"
+    "https://partner.trivllo.com",
+    "https://vendor.trivllo.com"
   ],
   emailAndPassword: {
     enabled: true,
@@ -1673,6 +1674,20 @@ var auth = betterAuth({
           );
         }
       }
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      try {
+        if (ctx.path.startsWith("/callback")) {
+          const sessionToken = ctx.context?.session?.token || ctx.context?.newSession?.session?.token || ctx.context?.sessionToken;
+          const location = ctx.getHeader?.("Location") || ctx.responseHeader?.get?.("Location") || ctx.responseHeaders?.get?.("location");
+          if (location && sessionToken && !location.includes("token=")) {
+            const sep = location.includes("?") ? "&" : "?";
+            ctx.setHeader?.("Location", `${location}${sep}token=${sessionToken}`);
+          }
+        }
+      } catch (err) {
+        console.error("Better Auth after callback hook error:", err?.message || err);
+      }
     })
   },
   databaseHooks: {
@@ -1720,8 +1735,12 @@ var auth = betterAuth({
     }
   },
   advanced: {
+    crossSubDomainCookies: {
+      enabled: process.env.NODE_ENV === "production",
+      domain: process.env.COOKIE_DOMAIN || ".trivllo.com"
+    },
     defaultCookieAttributes: {
-      sameSite: "lax",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       secure: process.env.NODE_ENV === "production"
     }
   }
@@ -1750,7 +1769,16 @@ var userSchema = new Schema6(
     },
     role: {
       type: String,
-      enum: ["user", "vendor", "admin", "super_admin"],
+      enum: [
+        "user",
+        "vendor",
+        "admin",
+        "super_admin",
+        "blog_author",
+        "blog_editor",
+        "seo_manager",
+        "employee"
+      ],
       default: "user"
     },
     isVendor: {
@@ -1868,11 +1896,18 @@ var trivlloData = {
   company_name: "Trivllo"
 };
 var transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.gmail.com",
+  port: 587,
+  secure: false,
+  // Use STARTTLS on port 587 (bypasses ISP port 465 blocks)
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS
-  }
+  },
+  tls: {
+    rejectUnauthorized: false
+  },
+  connectionTimeout: 8e3
 });
 var sendWhatsAppOTP = async (phone, otp) => {
   try {
@@ -1906,6 +1941,9 @@ var sendWhatsAppOTP = async (phone, otp) => {
   }
 };
 var sendOTPEmail = async (email, otp) => {
+  logger_default.info(`====================================================`);
+  logger_default.info(`\u{1F511} [AUTH] VERIFICATION OTP FOR ${email}: ${otp}`);
+  logger_default.info(`====================================================`);
   try {
     const mailOptions = {
       from: `"${trivlloData.company_name} Support" <${process.env.EMAIL_USER}>`,
@@ -1927,9 +1965,12 @@ var sendOTPEmail = async (email, otp) => {
   } catch (err) {
     const error = err;
     logger_default.error(
-      `${trivlloData.company_name} email send failed:`,
-      error.message
+      `${trivlloData.company_name} email send failed: ${error.message}`
     );
+    if (process.env.NODE_ENV !== "production") {
+      logger_default.warn(`[DEV MODE] SMTP network timeout ignored. Continue signup using OTP: ${otp}`);
+      return;
+    }
     throw error;
   }
 };
@@ -4226,13 +4267,13 @@ function isRoleAllowedForOrigin(userOrRole = "user", origin = "") {
   const lower = origin.toLowerCase();
   const role = typeof userOrRole === "string" ? userOrRole : userOrRole?.role || "user";
   const isVendor = typeof userOrRole === "object" ? Boolean(userOrRole?.isVendor || userOrRole?.vendorId) : false;
-  if (lower.includes("3002") || lower.includes("admin.")) {
+  if (lower.includes("3002") || lower.includes("admin.") || lower.includes("-admin.") || lower.includes("admin-") || lower.includes("-admin-")) {
     return ADMIN_ROLES.includes(role);
   }
-  if (lower.includes("3001") || lower.includes("vendor.")) {
+  if (lower.includes("3001") || lower.includes("vendor.") || lower.includes("partner.") || lower.includes("-vendor") || lower.includes("vendor-") || lower.includes("-partner") || lower.includes("partner-")) {
     return role === "vendor" || isVendor;
   }
-  if (lower.includes("3000") || lower.includes("trivllo.com") && !lower.includes("admin.") && !lower.includes("vendor.")) {
+  if (lower.includes("3000") || lower.includes("trivllo.com") && !lower.includes("admin.") && !lower.includes("vendor.") && !lower.includes("partner.")) {
     return role !== "vendor" && !isVendor;
   }
   return true;
@@ -4242,10 +4283,16 @@ async function resolveUserFromBearerToken(token) {
   try {
     const db2 = mongoose15.connection.db;
     if (db2) {
-      const sessionDoc = await db2.collection("session").findOne({
+      let sessionDoc = await db2.collection("session").findOne({
         token,
         expiresAt: { $gt: /* @__PURE__ */ new Date() }
       });
+      if (!sessionDoc) {
+        sessionDoc = await db2.collection("sessions").findOne({
+          token,
+          expiresAt: { $gt: /* @__PURE__ */ new Date() }
+        });
+      }
       if (sessionDoc?.userId) {
         let user = await auth_model_default.findById(sessionDoc.userId);
         if (!user && mongoose15.isValidObjectId(sessionDoc.userId)) {
@@ -4258,7 +4305,10 @@ async function resolveUserFromBearerToken(token) {
     logger_default.debug(`Bearer session lookup failed: ${err?.message}`);
   }
   try {
-    const decoded = jwt3.verify(token, process.env.JWT_ACCESS_SECRET);
+    const decoded = jwt3.verify(
+      token,
+      process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || "default_secret"
+    );
     if (decoded?.id) {
       const user = await auth_model_default.findById(decoded.id);
       if (user) return user;
@@ -4277,6 +4327,13 @@ var betterAuthProtect = async (req, res, next) => {
     if (bearerToken && bearerToken !== "better-auth-session") {
       const bearerUser = await resolveUserFromBearerToken(bearerToken);
       if (bearerUser) {
+        if (!bearerUser.isVendor && bearerUser.role !== "vendor") {
+          const vendor = await vendor_model_default.findOne({ userId: bearerUser._id }).select("_id");
+          if (vendor) {
+            bearerUser.isVendor = true;
+            bearerUser.role = "vendor";
+          }
+        }
         if (!isRoleAllowedForOrigin(bearerUser, origin)) {
           return res.status(403).json({
             success: false,
@@ -4296,7 +4353,13 @@ var betterAuthProtect = async (req, res, next) => {
       headers: fromNodeHeaders(req.headers)
     });
     if (session && session.user) {
-      if (!isRoleAllowedForOrigin(session.user, origin)) {
+      let isVendorUser = session.user.role === "vendor" || session.user.isVendor;
+      if (!isVendorUser && session.user.id) {
+        const v = await vendor_model_default.findOne({ userId: session.user.id }).select("_id");
+        if (v) isVendorUser = true;
+      }
+      const userToCheck = isVendorUser ? { ...session.user, role: "vendor", isVendor: true } : session.user;
+      if (!isRoleAllowedForOrigin(userToCheck, origin)) {
         return res.status(401).json({
           success: false,
           message: "Session is not authorized for this portal"
@@ -9926,7 +9989,31 @@ var getVendorMe = async (userId) => {
     }
     const vendor = await vendor_model_default.findOne({ userId });
     if (!vendor) {
-      throw new Error("Vendor not found");
+      return {
+        vendor: {
+          vendorId: null,
+          propertyId: null,
+          status: "draft",
+          currentStep: 1,
+          registrationStep: 1,
+          rejectedSteps: [],
+          rejectionReasons: {},
+          isSubmitted: false,
+          serviceType: "hotel",
+          logo: user.avatar || null
+        },
+        businessDetails: null,
+        serviceDetails: null,
+        approvedData: null,
+        user: {
+          id: user._id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          role: "vendor",
+          isVendor: true
+        }
+      };
     }
     const bank = await bank_model_default.findOne({
       vendorId: vendor._id,
@@ -28364,23 +28451,46 @@ var invitationService = {
     const acceptUrl = `${process.env.ADMIN_URL || "http://localhost:3002"}/accept-invite?token=${rawToken}`;
     try {
       const transporter2 = createEmailTransporter();
+      const roleLabel = assignedRole.replace("_", " ").toUpperCase();
       await transporter2.sendMail({
-        from: `"Trivllo Platform" <${process.env.EMAIL_USER}>`,
+        from: `"Trivllo Editorial Team" <${process.env.EMAIL_USER}>`,
+        replyTo: process.env.EMAIL_USER,
         to: normalizedEmail,
-        subject: `You've been invited to write on Trivllo (${assignedRole.replace("_", " ").toUpperCase()})`,
+        subject: `Invitation to join Trivllo Editorial Team (${roleLabel})`,
+        text: `Welcome to the Trivllo Editorial Team!
+
+You have been invited by ${invitedBy.firstName || "Trivllo Admin"} to join as a ${assignedRole.replace(
+          "_",
+          " "
+        )}.
+
+To accept your invitation and activate your account, click the link below:
+${acceptUrl}
+
+This link is valid for 7 days. If you did not request this, you can ignore this email.`,
         html: `
-          <div style="font-family: sans-serif; max-width: 580px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
-            <h2 style="color: #111827; margin-bottom: 8px;">Welcome to Trivllo Editorial Team</h2>
-            <p style="color: #4b5563; font-size: 15px; line-height: 1.6;">
-              You have been invited by <strong>${invitedBy.firstName || "Trivllo Admin"}</strong> to contribute as a <strong>${assignedRole.replace("_", " ")}</strong>.
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: auto; padding: 32px 24px; border: 1px solid #e5e7eb; border-radius: 12px; background-color: #ffffff;">
+            <div style="margin-bottom: 24px;">
+              <span style="background-color: #015e09; color: #ffffff; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Trivllo CMS</span>
+            </div>
+            <h2 style="color: #111827; margin: 0 0 12px; font-size: 22px; font-weight: 700;">Welcome to Trivllo Editorial Team</h2>
+            <p style="color: #4b5563; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
+              You have been invited by <strong>${invitedBy.firstName || "Trivllo Admin"}</strong> to contribute as a <strong>${assignedRole.replace("_", " ")}</strong> on the Trivllo Travel Platform.
             </p>
             <div style="margin: 28px 0;">
-              <a href="${acceptUrl}" style="background-color: #0284c7; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-block;">
+              <a href="${acceptUrl}" style="background-color: #015e09; color: #ffffff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px; display: inline-block;">
                 Accept Invitation & Activate Account
               </a>
             </div>
-            <p style="color: #9ca3af; font-size: 12px;">
-              This invitation link expires in 7 days. If you did not expect this invitation, you can safely ignore this email.
+            <p style="color: #6b7280; font-size: 13px; line-height: 1.5; margin: 24px 0 8px;">
+              Or copy and paste this activation link directly into your browser:
+            </p>
+            <p style="background: #f3f4f6; padding: 10px 14px; border-radius: 6px; font-family: monospace; font-size: 12px; color: #374151; word-break: break-all; margin: 0 0 24px;">
+              ${acceptUrl}
+            </p>
+            <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
+            <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+              This invitation link is valid for 7 days. If you did not expect this invitation, you can safely ignore this email.
             </p>
           </div>
         `

@@ -1237,9 +1237,15 @@ export const unblockVendor = async (vendorId: any, adminId: any) => {
     vendor.status = "approved";
     vendor.isBlocked = false;
     vendor.isActive = true;
+    vendor.isTemporarilyDisabled = false;
     vendor.blockedAt = undefined;
     vendor.blockedBy = undefined;
     vendor.blockReason = undefined;
+
+    // If unblocked, give fresh 10 days deadline to add property if none exists
+    if (!vendor.hasPropertyAdded) {
+      vendor.propertyDeadlineAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    }
 
     await vendor.save();
 

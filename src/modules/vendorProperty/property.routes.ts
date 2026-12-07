@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { VendorPropertyController } from "./property.controller.js";
+import { propertyTransferController } from "./propertyTransfer.controller.js";
 import { protect } from "../../shared/middlewares/verifyToken.js";
 import { authorize } from "../../shared/middlewares/roleMiddleware.js";
 
@@ -38,6 +39,32 @@ router.post(
   protect,
   authorize("vendor"),
   controller.switchActiveProperty,
+);
+
+// ─── Property Transfer Routes (Vendor) ───────────────────────
+
+// Request property transfer to another vendor
+router.post(
+  "/transfer",
+  protect,
+  authorize("vendor"),
+  propertyTransferController.createTransferRequest,
+);
+
+// Get my outgoing and incoming transfer requests
+router.get(
+  "/transfers",
+  protect,
+  authorize("vendor"),
+  propertyTransferController.getVendorTransferRequests,
+);
+
+// Cancel my pending transfer request
+router.delete(
+  "/transfers/:id",
+  protect,
+  authorize("vendor"),
+  propertyTransferController.cancelTransferRequest,
 );
 
 export default router;

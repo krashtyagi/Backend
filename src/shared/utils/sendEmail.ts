@@ -488,11 +488,17 @@ export interface VendorBookingDetails {
 }
 
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.gmail.com",
+  port: 587,
+  secure: false, // Use STARTTLS on port 587 (bypasses ISP port 465 blocks)
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
+  tls: {
+    rejectUnauthorized: false,
+  },
+  connectionTimeout: 8000,
 });
 
 export const sendWhatsAppOTP = async (
@@ -535,6 +541,9 @@ export const sendOTPEmail = async (
   email: string,
   otp: string,
 ): Promise<void> => {
+  logger.info(`====================================================`);
+  logger.info(`🔑 [AUTH] VERIFICATION OTP FOR ${email}: ${otp}`);
+  logger.info(`====================================================`);
   try {
     const mailOptions = {
       from: `"${trivlloData.company_name} Support" <${process.env.EMAIL_USER}>`,
@@ -557,9 +566,16 @@ export const sendOTPEmail = async (
   } catch (err) {
     const error = err as Error;
     logger.error(
-      `${trivlloData.company_name} email send failed:`,
-      error.message,
+      `${trivlloData.company_name} email send failed: ${error.message}`
     );
+
+    // If local network or ISP blocks SMTP (e.g. ETIMEDOUT on port 465/587),
+    // in development/non-production mode, log the OTP so registration flow can continue smoothly
+    if (process.env.NODE_ENV !== "production") {
+      logger.warn(`[DEV MODE] SMTP network timeout ignored. Continue signup using OTP: ${otp}`);
+      return;
+    }
+
     throw error;
   }
 };

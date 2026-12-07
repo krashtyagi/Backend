@@ -52,6 +52,11 @@ export interface IVendor extends Document {
   blockReason?: string;
   blockedBy?: Types.ObjectId;
   approvedBy?: Types.ObjectId;
+  propertyDeadlineAt?: Date;
+  hasPropertyAdded?: boolean;
+  skippedBankDetails?: boolean;
+  skippedPropertyDetails?: boolean;
+  isTemporarilyDisabled?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -237,6 +242,33 @@ const vendorSchema = new Schema<IVendor>(
     approvedBy: {
       type: Schema.Types.ObjectId,
       ref: "User",
+    },
+
+    propertyDeadlineAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+
+    hasPropertyAdded: {
+      type: Boolean,
+      default: false,
+    },
+
+    skippedBankDetails: {
+      type: Boolean,
+      default: false,
+    },
+
+    skippedPropertyDetails: {
+      type: Boolean,
+      default: false,
+    },
+
+    isTemporarilyDisabled: {
+      type: Boolean,
+      default: false,
+      index: true,
     },
   },
   {

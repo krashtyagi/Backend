@@ -320,6 +320,14 @@ export const addVendorProperty = async (userId: any, propertyData: any) => {
         );
     }
 
+    vendor.hasPropertyAdded = true;
+    vendor.skippedPropertyDetails = false;
+    vendor.isTemporarilyDisabled = false;
+    if (!vendor.activePropertyId) {
+      vendor.activePropertyId = newProperty._id;
+    }
+    await vendor.save();
+
     return {
       _id: newProperty._id,
       name: newProperty.name,
@@ -580,6 +588,13 @@ export const approveAdditionalProperty = async (
     }
 
     await property.save();
+
+    if (!vendor.activePropertyId) {
+      vendor.activePropertyId = property._id;
+    }
+    vendor.hasPropertyAdded = true;
+    vendor.isTemporarilyDisabled = false;
+    await vendor.save();
 
     return {
       _id: property._id,
