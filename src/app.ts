@@ -61,6 +61,8 @@ const app: Application = express();
 
 // ── Allowed origins for CORS ──
 const allowedOrigins: string[] = [
+
+  
   "http://localhost:3000",
   "http://localhost:3001",
   "http://localhost:3002",
