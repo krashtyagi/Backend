@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import Vendor from "./vendor.model.js";
 import VendorBank from "../vendorBank/bank.model.js";
 import User from "../../modules/auth/auth.model.js";
@@ -56,10 +57,18 @@ export const getVendorMe = async (userId: any) => {
           isSubmitted: false,
           serviceType: "hotel",
           logo: user.avatar || null,
+          hasPropertyAdded: false,
+          skippedBankDetails: false,
+          skippedPropertyDetails: false,
+          isTemporarilyDisabled: false,
+          propertyDeadlineAt: null,
+          daysRemaining: null,
         },
         businessDetails: null,
         serviceDetails: null,
         approvedData: null,
+        bankDetails: null,
+        bankStatus: "not_added",
         user: {
           id: user._id,
           firstName: user.firstName,
@@ -71,14 +80,42 @@ export const getVendorMe = async (userId: any) => {
       };
     }
 
+    // SERVICE MODEL
+    const ServiceModel = vendor.serviceType ? (SERVICE_MODELS as any)[vendor.serviceType] : null;
+
+    // CHECK IF VENDOR ALREADY OWNS PROPERTIES (handles existing vendors)
+    const existingPropertyCount = ServiceModel ? await ServiceModel.countDocuments({ vendorId: vendor._id }) : 0;
+
+    if (existingPropertyCount > 0) {
+      if (!vendor.hasPropertyAdded || vendor.isTemporarilyDisabled) {
+        vendor.hasPropertyAdded = true;
+        vendor.isTemporarilyDisabled = false;
+        vendor.propertyDeadlineAt = undefined;
+        if (vendor.status === "blocked" && vendor.blockReason?.includes("10 days")) {
+          vendor.status = "approved";
+          vendor.isActive = true;
+          vendor.isBlocked = false;
+          vendor.blockReason = undefined;
+        }
+        await vendor.save();
+      }
+    } else if (vendor.propertyDeadlineAt && new Date() > new Date(vendor.propertyDeadlineAt)) {
+      if (vendor.status !== "blocked" && !vendor.isTemporarilyDisabled) {
+        vendor.isTemporarilyDisabled = true;
+        vendor.status = "blocked";
+        vendor.isActive = false;
+        vendor.isBlocked = true;
+        vendor.blockReason = "Account temporarily disabled: No property added within 10 days of registration";
+        vendor.blockedAt = new Date();
+        await vendor.save();
+      }
+    }
+
     // BANK
     const bank = await VendorBank.findOne({
       vendorId: vendor._id,
       isActive: true,
     }).select("+accountNumber +ifscCode +upiId");
-
-    // SERVICE MODEL
-    const ServiceModel = vendor.serviceType ? (SERVICE_MODELS as any)[vendor.serviceType] : null;
 
     let serviceData = null;
 
@@ -273,6 +310,15 @@ export const getVendorMe = async (userId: any) => {
           vendor.logo?.url ||
           (typeof vendor.logo === "string" ? vendor.logo : user.avatar || null),
         serviceType: vendor.serviceType,
+        hasPropertyAdded: Boolean(vendor.hasPropertyAdded || serviceData || existingPropertyCount > 0),
+        skippedBankDetails: vendor.skippedBankDetails ?? false,
+        skippedPropertyDetails: vendor.skippedPropertyDetails ?? false,
+        isTemporarilyDisabled: vendor.isTemporarilyDisabled ?? false,
+        propertyDeadlineAt: existingPropertyCount > 0 ? null : (vendor.propertyDeadlineAt || null),
+        daysRemaining:
+          existingPropertyCount > 0 || !vendor.propertyDeadlineAt
+            ? null
+            : Math.max(0, Math.ceil((new Date(vendor.propertyDeadlineAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))),
       },
 
       businessDetails: {
@@ -288,20 +334,20 @@ export const getVendorMe = async (userId: any) => {
         country: vendor.country,
       },
 
-      // documents: vendor.verificationDocs || [],
-
-      // bankDetails: bank
-      //   ? {
-      //       accountHolderName: bank.accountHolderName,
-      //       bankName: bank.bankName,
-      //       accountNumber: bank.accountNumber,
-      //       ifscCode: bank.ifscCode,
-      //       branchName: bank.branchName,
-      //       upiId: bank.upiId,
-
-      //       verificationStatus: bank.verificationStatus,
-      //     }
-      //   : null,
+      bankDetails: bank
+        ? {
+            accountHolderName: bank.accountHolderName,
+            bankName: bank.bankName,
+            accountNumber: bank.accountNumber,
+            ifscCode: bank.ifscCode,
+            branchName: bank.branchName,
+            upiId: bank.upiId,
+            verificationStatus: bank.verificationStatus,
+            bankProof: bank.bankProof,
+            adminRemark: bank.adminRemark,
+          }
+        : null,
+      bankStatus: bank ? bank.verificationStatus : "not_added",
 
       serviceDetails,
     };
@@ -405,36 +451,116 @@ export const createVendorProfile = async (userId: any, vendorData: any) => {
   }
 };
 
+// Skip Bank Details during onboarding
+export const skipBankDetails = async (vendor: any) => {
+  try {
+    vendor.skippedBankDetails = true;
+    if (vendor.currentStep <= 2) {
+      vendor.currentStep = 3;
+      vendor.registrationStep = Math.max(vendor.registrationStep, 3);
+    }
+    await vendor.save();
+    return vendor;
+  } catch (error) {
+    logger.error("Service Error: skipBankDetails", error);
+    throw error;
+  }
+};
+
+// Skip Property Details during onboarding
+export const skipPropertyDetails = async (vendor: any) => {
+  try {
+    if (!vendor.businessName || !vendor.serviceType) {
+      throw new Error("Please complete business profile first");
+    }
+
+    vendor.skippedPropertyDetails = true;
+    vendor.hasPropertyAdded = false;
+    // Set 10-day deadline
+    if (!vendor.propertyDeadlineAt) {
+      vendor.propertyDeadlineAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    }
+    vendor.currentStep = 4;
+    vendor.registrationStep = 4;
+    vendor.isSubmitted = true;
+    vendor.submittedAt = new Date();
+    vendor.status = "approved";
+    vendor.approvedAt = new Date();
+
+    if (!vendor.propertyId) {
+      let uniqueId = "";
+      let isUnique = false;
+      while (!isUnique) {
+        uniqueId = String(Math.floor(100000 + crypto.randomInt(900000)));
+        const existing = await Vendor.findOne({ propertyId: uniqueId });
+        if (!existing) isUnique = true;
+      }
+      vendor.propertyId = uniqueId;
+    }
+
+    await vendor.save();
+    return vendor;
+  } catch (error) {
+    logger.error("Service Error: skipPropertyDetails", error);
+    throw error;
+  }
+};
+
 export const submitVendor = async (vendor: any) => {
   try {
-    if (vendor.isSubmitted) {
-      throw new Error("Already submitted");
-    }
-
-    //step incomplete
-    if (vendor.currentStep !== 4) {
-      throw new Error("Please complete all steps before submitting");
-    }
-
-    //pending issues
-    if (vendor.rejectedSteps && vendor.rejectedSteps.length > 0) {
-      throw new Error("Please fix all issues before submitting");
+    if (vendor.isSubmitted && vendor.status === "approved") {
+      return vendor;
     }
 
     if (!vendor.serviceType || !vendor.businessName) {
       throw new Error("Incomplete vendor profile");
     }
 
-    //final submit
-    vendor.status = "pending";
+    // Check if property was added
+    const ServiceModel = (SERVICE_MODELS as any)[vendor.serviceType];
+    let propertyDoc: any = null;
+    if (ServiceModel) {
+      propertyDoc = await ServiceModel.findOne({ vendorId: vendor._id });
+    }
+
+    if (propertyDoc) {
+      vendor.hasPropertyAdded = true;
+      vendor.skippedPropertyDetails = false;
+      if (!vendor.activePropertyId) {
+        vendor.activePropertyId = propertyDoc._id;
+      }
+    } else {
+      vendor.hasPropertyAdded = false;
+      vendor.skippedPropertyDetails = true;
+      if (!vendor.propertyDeadlineAt) {
+        vendor.propertyDeadlineAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+      }
+    }
+
+    // Generate unique 6-digit property ID if not set
+    if (!vendor.propertyId) {
+      let uniqueId = "";
+      let isUnique = false;
+      while (!isUnique) {
+        uniqueId = String(Math.floor(100000 + crypto.randomInt(900000)));
+        const existing = await Vendor.findOne({ propertyId: uniqueId });
+        if (!existing) isUnique = true;
+      }
+      vendor.propertyId = uniqueId;
+    }
+
+    vendor.currentStep = 4;
+    vendor.registrationStep = 4;
     vendor.isSubmitted = true;
     vendor.submittedAt = new Date();
+    vendor.status = "approved";
+    vendor.approvedAt = new Date();
 
     await vendor.save();
 
     let hotel = null;
-    if (vendor.serviceType === "hotel") {
-      hotel = await Hotel.findOne({ vendorId: vendor._id });
+    if (vendor.serviceType === "hotel" && propertyDoc) {
+      hotel = propertyDoc;
     }
     //send email to admin and vendor
     Promise.all([
@@ -1060,6 +1186,14 @@ export class VendorService {
 
   async submitVendor(vendor: any) {
     return submitVendor(vendor);
+  }
+
+  async skipBankDetails(vendor: any) {
+    return skipBankDetails(vendor);
+  }
+
+  async skipPropertyDetails(vendor: any) {
+    return skipPropertyDetails(vendor);
   }
 
   async getVendorByUserId(userId: any) {

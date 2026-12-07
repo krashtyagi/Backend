@@ -4,30 +4,65 @@ import bankService from "./bank.service.js";
 import logger from "../../shared/utils/logger.js";
 
 export class BankController {
-  //Create vendor bank details
-  public async createBankDetails(
+  // Get vendor bank details
+  public async getBankDetails(
     req: Request,
     res: Response,
-    next: NextFunction,
+    next: NextFunction
   ): Promise<void> {
     try {
       const userId = (req as any).user._id;
-
       const vendor = await Vendor.findOne({ userId });
 
       if (!vendor) {
-        throw new Error("Vendor profile not found");
+        res.status(404).json({
+          success: false,
+          message: "Vendor profile not found",
+        });
+        return;
+      }
+
+      const bank = await bankService.getBankDetails(vendor._id);
+
+      res.status(200).json({
+        success: true,
+        data: bank || null,
+        bankStatus: bank ? bank.verificationStatus : "not_added",
+      });
+    } catch (error) {
+      logger.error("Controller Error: getBankDetails", error);
+      next(error);
+    }
+  }
+
+  // Create or update vendor bank details
+  public async createBankDetails(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const userId = (req as any).user._id;
+      const vendor = await Vendor.findOne({ userId });
+
+      if (!vendor) {
+        res.status(404).json({
+          success: false,
+          message: "Vendor profile not found",
+        });
+        return;
       }
 
       const bank = await bankService.createBankDetails(vendor, req.body);
 
       res.status(200).json({
         success: true,
-        message: "Step 3 saved successfully",
+        message: "Bank details saved successfully",
         data: {
           currentStep: vendor.currentStep,
           registrationStep: vendor.registrationStep,
           status: vendor.status,
+          bank,
         },
       });
     } catch (error) {
@@ -36,3 +71,5 @@ export class BankController {
     }
   }
 }
+
+export default BankController;

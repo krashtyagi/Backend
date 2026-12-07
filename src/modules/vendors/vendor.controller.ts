@@ -76,7 +76,7 @@ export class VendorController {
 
       res.status(200).json({
         success: true,
-        message: "Submitted successfully. Waiting for admin approval.",
+        message: "Submitted successfully.",
         data: {
           status: updatedVendor.status,
           currentStep: updatedVendor.currentStep,
@@ -84,6 +84,63 @@ export class VendorController {
       });
     } catch (error) {
       logger.error("Controller Error: submitVendor", error);
+      next(error);
+    }
+  }
+
+  // Skip bank details step during registration
+  async skipBank(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = (req as any).user._id;
+      const vendor = await Vendor.findOne({ userId });
+
+      if (!vendor) {
+        res.status(404).json({ success: false, message: "Vendor profile not found" });
+        return;
+      }
+
+      const updated = await vendorService.skipBankDetails(vendor);
+
+      res.status(200).json({
+        success: true,
+        message: "Bank details step skipped. You can fill this in Settings later.",
+        data: {
+          currentStep: updated.currentStep,
+          registrationStep: updated.registrationStep,
+          skippedBankDetails: updated.skippedBankDetails,
+        },
+      });
+    } catch (error) {
+      logger.error("Controller Error: skipBank", error);
+      next(error);
+    }
+  }
+
+  // Skip property details step during registration
+  async skipProperty(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = (req as any).user._id;
+      const vendor = await Vendor.findOne({ userId });
+
+      if (!vendor) {
+        res.status(404).json({ success: false, message: "Vendor profile not found" });
+        return;
+      }
+
+      const updated = await vendorService.skipPropertyDetails(vendor);
+
+      res.status(200).json({
+        success: true,
+        message: "Property step skipped. Please add your property within 10 days to keep your account active.",
+        data: {
+          status: updated.status,
+          currentStep: updated.currentStep,
+          propertyDeadlineAt: updated.propertyDeadlineAt,
+          skippedPropertyDetails: updated.skippedPropertyDetails,
+        },
+      });
+    } catch (error) {
+      logger.error("Controller Error: skipProperty", error);
       next(error);
     }
   }
@@ -603,6 +660,8 @@ export const vendorController = new VendorController();
 export const getVendorMe = vendorController.getVendorMe.bind(vendorController);
 export const createVendorProfile = vendorController.createVendorProfile.bind(vendorController);
 export const submitVendor = vendorController.submitVendor.bind(vendorController);
+export const skipBank = vendorController.skipBank.bind(vendorController);
+export const skipProperty = vendorController.skipProperty.bind(vendorController);
 export const getVendorBookings = vendorController.getVendorBookings.bind(vendorController);
 export const getVendorBookingDetail = vendorController.getVendorBookingDetail.bind(vendorController);
 export const getVendorRoomTypes = vendorController.getVendorRoomTypes.bind(vendorController);

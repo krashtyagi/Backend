@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { VendorPropertyController } from "../../vendorProperty/property.controller.js";
+import { propertyTransferController } from "../../vendorProperty/propertyTransfer.controller.js";
 import { protect } from "../../../shared/middlewares/verifyToken.js";
 import { authorize } from "../../../shared/middlewares/roleMiddleware.js";
 
@@ -30,6 +31,32 @@ router.post(
   protect,
   authorize("admin"),
   controller.rejectAdditionalProperty,
+);
+
+// ─── Admin Routes for Property Transfer Management ─────────
+
+// Get all property transfer requests
+router.get(
+  "/transfers",
+  protect,
+  authorize("admin"),
+  propertyTransferController.getAdminTransferRequests,
+);
+
+// Approve a property transfer request
+router.patch(
+  "/transfers/:id/approve",
+  protect,
+  authorize("admin"),
+  propertyTransferController.approveTransferRequest,
+);
+
+// Reject a property transfer request
+router.patch(
+  "/transfers/:id/reject",
+  protect,
+  authorize("admin"),
+  propertyTransferController.rejectTransferRequest,
 );
 
 export default router;

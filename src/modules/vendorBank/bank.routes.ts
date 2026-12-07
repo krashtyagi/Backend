@@ -6,12 +6,28 @@ import { authorize } from "../../shared/middlewares/roleMiddleware.js";
 const router = Router();
 const bankController = new BankController();
 
-//Create vendor bank details
+// Get vendor bank details
+router.get(
+  "/",
+  protect,
+  authorize("vendor"),
+  bankController.getBankDetails
+);
+
+// Create vendor bank details
 router.post(
   "/",
   protect,
   authorize("vendor"),
-  bankController.createBankDetails,
+  bankController.createBankDetails
+);
+
+// Update vendor bank details (e.g. from settings)
+router.put(
+  "/",
+  protect,
+  authorize("vendor"),
+  bankController.createBankDetails
 );
 
 export default router;

@@ -114,6 +114,20 @@ router.post(
   vendorController.submitVendor,
 );
 
+router.post(
+  "/skip-bank",
+  protect,
+  authorize("vendor"),
+  vendorController.skipBank,
+);
+
+router.post(
+  "/skip-property",
+  protect,
+  authorize("vendor"),
+  vendorController.skipProperty,
+);
+
 router.patch(
   "/hotels/:id",
   protect,
