@@ -482,6 +482,258 @@ export const getTourCompaniesGroupedByCity = async () => {
   }
 };
 
+// Get paginated tour sections for /tours using admin-managed PopularSection(category="tour")
+export const getHomeTourSections = async (query: any = {}, userId: any = null) => {
+  const TourService = (await import("../service/tourService.model.js")).default;
+  const Review = (await import("../../reviews/review.model.js")).default;
+  const popularSectionService = (
+    await import("../../popularSections/popularSection.service.js")
+  ).default;
+
+  const pageNum = Math.max(1, Number(query.page) || 1);
+  const limitNum = Math.min(12, Math.max(1, Number(query.limit) || 4));
+  const skip = (pageNum - 1) * limitNum;
+
+  const allActiveSections = await popularSectionService.getActiveSections("tour");
+  const totalSections = allActiveSections.length;
+  const sectionSlice = allActiveSections.slice(skip, skip + limitNum);
+
+  const companiesWithActiveTours = await TourService.distinct("tour", {
+    isActive: true,
+  });
+
+  if (!companiesWithActiveTours || companiesWithActiveTours.length === 0) {
+    return {
+      sections: [],
+      page: pageNum,
+      limit: limitNum,
+      totalSections,
+      hasMore: false,
+      nextPage: null,
+    };
+  }
+
+  const allCompanies = await TourCompany.find({
+    _id: { $in: companiesWithActiveTours },
+    verificationStatus: "verified",
+    isActive: true,
+  })
+    .select({
+      name: 1,
+      location: 1,
+      address: 1,
+      features: 1,
+      rating: 1,
+      isFeatured: 1,
+      createdAt: 1,
+      images: { $slice: 1 },
+    })
+    .sort({ isFeatured: -1, createdAt: -1 })
+    .lean();
+
+  const matchesTourSection = (company: any, section: any): boolean => {
+    const cityTarget = (section.city || "").toLowerCase().trim();
+    const aliases: string[] = Array.isArray(section.aliases)
+      ? section.aliases.map((a: string) => a.toLowerCase().trim())
+      : [];
+    const fields = [
+      company.location?.city,
+      company.location?.state,
+      company.address?.city,
+      company.address?.areaName,
+      company.address?.district,
+      company.address?.formattedAddress,
+    ]
+      .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+      .map((s) => s.toLowerCase());
+
+    return fields.some(
+      (f) =>
+        (cityTarget && f.includes(cityTarget)) ||
+        aliases.some((a) => a && f.includes(a))
+    );
+  };
+
+  const rawSections: Array<{ section: any; matched: any[] }> = [];
+
+  // Include featured verified tour operators first on page 1 so real data is always surfaced
+  if (pageNum === 1 && allCompanies.length > 0) {
+    rawSections.push({
+      section: {
+        _id: "featured-tour-operators",
+        tagline: "Featured Tour Operators & Agencies",
+        city: "",
+        aliases: [],
+        order: -1,
+        limit: 12,
+      },
+      matched: allCompanies.slice(0, 12),
+    });
+  }
+
+  sectionSlice.forEach((sec: any) => {
+    const lim = Number(sec.limit) || 12;
+    const matched = allCompanies
+      .filter((c: any) => matchesTourSection(c, sec))
+      .slice(0, lim);
+    if (matched.length > 0) {
+      rawSections.push({
+        section: {
+          _id: sec._id.toString(),
+          tagline: sec.tagline,
+          city: sec.city,
+          aliases: sec.aliases || [],
+          order: sec.order,
+          limit: sec.limit,
+        },
+        matched,
+      });
+    }
+  });
+
+  // Also include any cities with verified operators that aren't covered by active PopularSection entries on the final page
+  const hasMore = skip + sectionSlice.length < totalSections;
+  if (!hasMore && allCompanies.length > 0) {
+    const coveredIds = new Set<string>();
+    rawSections.forEach(({ matched }) =>
+      matched.forEach((c: any) => coveredIds.add(c._id.toString()))
+    );
+    // Only check remaining cities against all active sections if page 1 didn't already show them in featured
+    const groupedUnmatched: Record<string, any[]> = {};
+    allCompanies.forEach((c: any) => {
+      const inAnySection = allActiveSections.some((sec: any) =>
+        matchesTourSection(c, sec)
+      );
+      if (!inAnySection) {
+        const city = (c.location?.city || c.address?.city || "India").trim();
+        if (!groupedUnmatched[city]) groupedUnmatched[city] = [];
+        groupedUnmatched[city].push(c);
+      }
+    });
+    Object.entries(groupedUnmatched).forEach(([city, items]) => {
+      rawSections.push({
+        section: {
+          _id: `city-${city.toLowerCase().replace(/\s+/g, "-")}`,
+          tagline: `Top Tour Companies in ${city}`,
+          city,
+          aliases: [],
+          order: 999,
+          limit: 12,
+        },
+        matched: items.slice(0, 12),
+      });
+    });
+  }
+
+  const neededMap = new Map<string, any>();
+  rawSections.forEach(({ matched }) =>
+    matched.forEach((c: any) => neededMap.set(c._id.toString(), c))
+  );
+  const neededIds = Array.from(neededMap.values()).map((c) => c._id);
+
+  const [priceAgg, reviewAgg, favorites] = await Promise.all([
+    neededIds.length > 0
+      ? TourService.aggregate([
+          { $match: { tour: { $in: neededIds }, isActive: true } },
+          {
+            $group: {
+              _id: "$tour",
+              minPrice: {
+                $min: {
+                  $cond: [
+                    { $gt: ["$discountPrice", 0] },
+                    "$discountPrice",
+                    "$basePrice",
+                  ],
+                },
+              },
+            },
+          },
+        ])
+      : Promise.resolve([]),
+    neededIds.length > 0
+      ? Review.aggregate([
+          { $match: { companyType: "tour", companyId: { $in: neededIds } } },
+          {
+            $group: {
+              _id: "$companyId",
+              averageRating: { $avg: "$rating" },
+              reviewCount: { $sum: 1 },
+            },
+          },
+        ])
+      : Promise.resolve([]),
+    userId && neededIds.length > 0
+      ? Favorite.find({
+          user: userId,
+          itemType: "tour",
+          itemId: { $in: neededIds },
+        })
+          .select("itemId")
+          .lean()
+      : Promise.resolve([]),
+  ]);
+
+  const priceMap: Record<string, number> = {};
+  priceAgg.forEach((p: any) => {
+    priceMap[p._id.toString()] = p.minPrice;
+  });
+
+  const reviewMap: Record<string, { rating: number; count: number }> = {};
+  reviewAgg.forEach((r: any) => {
+    reviewMap[r._id.toString()] = {
+      rating: Number((r.averageRating || 0).toFixed(1)),
+      count: r.reviewCount || 0,
+    };
+  });
+
+  const favSet = new Set(favorites.map((f: any) => f.itemId.toString()));
+
+  const sections = rawSections.map(({ section, matched }) => ({
+    section,
+    items: matched.map((c: any) => {
+      const idStr = c._id.toString();
+      const rawImg =
+        c.images?.[0]?.url ||
+        (typeof c.images?.[0] === "string" ? c.images[0] : null) ||
+        "/tours/tour-image.png";
+      const realRev = reviewMap[idStr];
+      const city = c.location?.city || c.address?.city || "India";
+      return {
+        id: idStr,
+        _id: idStr,
+        title: c.name,
+        location: `${city}, India`,
+        image: optimizeCloudinary(rawImg, "f_auto,q_auto,w_700,c_limit"),
+        href: `/tours/${idStr}`,
+        price: priceMap[idStr] || null,
+        rating: realRev
+          ? realRev.rating
+          : c.rating?.average
+            ? Number(c.rating.average.toFixed(1))
+            : 0,
+        numReviews: realRev ? realRev.count : c.rating?.count || 0,
+        amenities: Array.isArray(c.features)
+          ? c.features.slice(0, 3).map((f: string) =>
+              f.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase())
+            )
+          : ["Guided Tour"],
+        isFavorite: favSet.has(idStr),
+        itemType: "tour",
+      };
+    }),
+  }));
+
+  return {
+    sections,
+    page: pageNum,
+    limit: limitNum,
+    totalSections,
+    hasMore,
+    nextPage: hasMore ? pageNum + 1 : null,
+  };
+};
+
 // Get ranked tour companies for banner slideshows (paginated)
 export const getRankedTourCompanies = async (rank: any, page: any = 1, limit: any = 10) => {
   try {
@@ -575,6 +827,10 @@ export class TourCompanyService {
 
   async getRankedTourCompanies(rank: any, page: any = 1, limit: any = 10) {
     return getRankedTourCompanies(rank, page, limit);
+  }
+
+  async getHomeTourSections(query: any = {}, userId: any = null) {
+    return getHomeTourSections(query, userId);
   }
 }
 

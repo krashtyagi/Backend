@@ -881,7 +881,7 @@ export const getHomeHotels = async (query: any = {}, userId: any = null) => {
     });
 
     if (!hotelsWithActiveRooms || hotelsWithActiveRooms.length === 0) {
-      return [];
+      return { hotels: [], sections: [] };
     }
 
     const filter: any = {
@@ -1076,6 +1076,195 @@ export const getHomeHotels = async (query: any = {}, userId: any = null) => {
   } catch (error) {
     throw error;
   }
+};
+
+// Get paginated hotel sections for /hotels (Airbnb-style scroll chunking)
+export const getHomeHotelSections = async (
+  query: any = {},
+  userId: any = null,
+) => {
+  const pageNum = Math.max(1, Number(query.page) || 1);
+  const limitNum = Math.min(12, Math.max(1, Number(query.limit) || 4));
+  const skip = (pageNum - 1) * limitNum;
+
+  const allActiveSections = await popularSectionService.getActiveSections("hotel");
+  const totalSections = allActiveSections.length;
+  const sectionSlice = allActiveSections.slice(skip, skip + limitNum);
+
+  if (sectionSlice.length === 0) {
+    return {
+      sections: [],
+      page: pageNum,
+      limit: limitNum,
+      totalSections,
+      hasMore: false,
+      nextPage: null,
+    };
+  }
+
+  const hotelsWithActiveRooms = await RoomType.distinct("hotelId", {
+    isActive: true,
+  });
+
+  if (!hotelsWithActiveRooms || hotelsWithActiveRooms.length === 0) {
+    return {
+      sections: [],
+      page: pageNum,
+      limit: limitNum,
+      totalSections,
+      hasMore: false,
+      nextPage: null,
+    };
+  }
+
+  // Only match candidate hotel headers for this page's sections; hydrate prices/reviews strictly for matched IDs
+  const candidates = await Hotel.find({
+    _id: { $in: hotelsWithActiveRooms },
+    isActive: true,
+    verificationStatus: "verified",
+  })
+    .select("name city address images rating numReviews isFeatured rank amenities")
+    .sort({ isFeatured: -1, rank: 1, rating: -1, createdAt: -1 })
+    .lean();
+
+  const matchedBySection = sectionSlice.map((section: any) => {
+    const limit = Number(section.limit) || 12;
+    const matched = candidates
+      .filter((h: any) => matchesSection(h, section))
+      .slice(0, limit);
+    return { section, matched };
+  });
+
+  const uniqueHotelMap = new Map<string, any>();
+  matchedBySection.forEach(({ matched }) => {
+    matched.forEach((h: any) => uniqueHotelMap.set(h._id.toString(), h));
+  });
+  const neededHotelIds = Array.from(uniqueHotelMap.values()).map((h) => h._id);
+
+  if (neededHotelIds.length === 0) {
+    const hasMore = skip + sectionSlice.length < totalSections;
+    return {
+      sections: [],
+      page: pageNum,
+      limit: limitNum,
+      totalSections,
+      hasMore,
+      nextPage: hasMore ? pageNum + 1 : null,
+    };
+  }
+
+  const [priceAgg, reviewAgg, favorites] = await Promise.all([
+    RoomType.aggregate([
+      { $match: { hotelId: { $in: neededHotelIds }, isActive: true } },
+      {
+        $group: {
+          _id: "$hotelId",
+          minPrice: {
+            $min: {
+              $cond: [
+                { $gt: ["$discountPrice", 0] },
+                "$discountPrice",
+                "$basePrice",
+              ],
+            },
+          },
+        },
+      },
+    ]),
+    Review.aggregate([
+      { $match: { companyType: "hotel", companyId: { $in: neededHotelIds } } },
+      {
+        $group: {
+          _id: "$companyId",
+          averageRating: { $avg: "$rating" },
+          totalReviews: { $sum: 1 },
+        },
+      },
+    ]),
+    userId
+      ? Favorite.find({
+          user: userId,
+          itemType: "hotel",
+          itemId: { $in: neededHotelIds },
+        })
+          .select("itemId")
+          .lean()
+      : Promise.resolve([]),
+  ]);
+
+  const priceMap: Record<string, number> = {};
+  priceAgg.forEach((p: any) => {
+    priceMap[p._id.toString()] = p.minPrice;
+  });
+
+  const reviewMap: Record<string, { rating: number; numReviews: number }> = {};
+  reviewAgg.forEach((r: any) => {
+    reviewMap[r._id.toString()] = {
+      rating: Number((r.averageRating || 0).toFixed(1)),
+      numReviews: r.totalReviews || 0,
+    };
+  });
+
+  const favSet = new Set(favorites.map((f: any) => f.itemId.toString()));
+
+  const sections = matchedBySection
+    .map(({ section, matched }) => ({
+      section: {
+        _id: section._id.toString(),
+        tagline: section.tagline,
+        city: section.city,
+        aliases: section.aliases || [],
+        order: section.order,
+        limit: section.limit,
+      },
+      items: matched.map((h: any) => {
+        const idStr = h._id.toString();
+        const rev = reviewMap[idStr];
+        const rawImg = h.images?.[0]?.url;
+        return {
+          id: idStr,
+          _id: idStr,
+          title: h.name,
+          location: `${h.address?.city || h.city || "India"}, ${h.address?.country || "India"}`,
+          image: rawImg
+            ? optimizeCloudinary(rawImg, "f_auto,q_auto,w_600,c_limit")
+            : "/hotels/room1.png",
+          href: `/hotels/${idStr}`,
+          price: priceMap[idStr] || null,
+          rating:
+            rev && rev.numReviews > 0
+              ? rev.rating
+              : typeof h.rating === "number" && h.rating > 0
+                ? Number(h.rating.toFixed(1))
+                : 0,
+          numReviews:
+            rev && rev.numReviews > 0
+              ? rev.numReviews
+              : typeof h.numReviews === "number"
+                ? h.numReviews
+                : 0,
+          amenities: Array.isArray(h.amenities)
+            ? h.amenities.slice(0, 3).map((a: string) =>
+                a.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+              )
+            : [],
+          isFavorite: favSet.has(idStr),
+          itemType: "hotel",
+        };
+      }),
+    }))
+    .filter((s: any) => s.items.length > 0);
+
+  const hasMore = skip + sectionSlice.length < totalSections;
+
+  return {
+    sections,
+    page: pageNum,
+    limit: limitNum,
+    totalSections,
+    hasMore,
+    nextPage: hasMore ? pageNum + 1 : null,
+  };
 };
 
 // Get a single hotel detail by id
@@ -2114,6 +2303,10 @@ export class HotelService {
 
   async getHomeHotels(query: any = {}, userId: any = null) {
     return getHomeHotels(query, userId);
+  }
+
+  async getHomeHotelSections(query: any = {}, userId: any = null) {
+    return getHomeHotelSections(query, userId);
   }
 
   async getHotelDetails(hotelId: any, userId: any = null) {

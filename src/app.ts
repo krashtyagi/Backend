@@ -52,6 +52,10 @@ import adminPromotionRoutes from "./modules/admin/promotion/promotion.routes.js"
 import adminVendorPropertyRoutes from "./modules/admin/vendorProperty/vendorProperty.routes.js";
 import adminSessionRoutes from "./modules/admin/session/session.routes.js";
 import popularSectionRoutes from "./modules/popularSections/popularSection.routes.js";
+import {
+  homeDiscoveryPublicRouter,
+  homeDiscoveryAdminRouter,
+} from "./modules/homeDiscovery/homeDiscovery.routes.js";
 import blogPublicRoutes from "./modules/blog/routes/blog.public.routes.js";
 import blogAdminRoutes from "./modules/blog/routes/blog.admin.routes.js";
 import employeeRoutes from "./modules/employee/employee.routes.js";
@@ -235,6 +239,8 @@ app.use("/api/v1/admin/vendor-properties", adminVendorPropertyRoutes);
 app.use("/api/v1/admin/sessions", adminSessionRoutes);
 app.use("/api/v1/popular-sections", popularSectionRoutes);
 app.use("/api/v1/admin/popular-sections", popularSectionRoutes);
+app.use("/api/v1/home", homeDiscoveryPublicRouter);
+app.use("/api/v1/admin/home-discovery", homeDiscoveryAdminRouter);
 
 // blog CMS
 app.use("/api/v1/blogs", blogPublicRoutes);

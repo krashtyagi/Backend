@@ -12,6 +12,7 @@ const hotelController = new HotelController();
 // Public routes
 router.get("/", optionalProtect, hotelController.getHotels);
 router.get("/home", optionalProtect, hotelController.getHomeHotels);
+router.get("/home/sections", optionalProtect, hotelController.getHomeHotelSections);
 
 router.get("/suggestions", hotelController.getSuggestions);
 router.get("/search", optionalProtect, hotelController.searchHotels);

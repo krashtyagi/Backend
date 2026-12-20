@@ -241,6 +241,30 @@ export class HotelController {
   }
 
   /**
+   * Get paginated hotel sections for /hotels infinite scroll
+   */
+  async getHomeHotelSections(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const userId = (req as any).user?._id || null;
+      const result = await hotelService.getHomeHotelSections(
+        req.query as any,
+        userId,
+      );
+      res.status(200).json({
+        success: true,
+        ...result,
+      });
+    } catch (error) {
+      logger.error("Controller Error: getHomeHotelSections", error);
+      next(error);
+    }
+  }
+
+  /**
    * Get auto-suggestions for search
    */
   async getSuggestions(
@@ -327,6 +351,8 @@ export const getNearbyHotels =
   hotelController.getNearbyHotels.bind(hotelController);
 export const getHomeHotels =
   hotelController.getHomeHotels.bind(hotelController);
+export const getHomeHotelSections =
+  hotelController.getHomeHotelSections.bind(hotelController);
 export const getSuggestions =
   hotelController.getSuggestions.bind(hotelController);
 export const searchHotels = hotelController.searchHotels.bind(hotelController);
