@@ -95,6 +95,25 @@ export class TourController {
     }
   }
 
+  // Get paginated tour sections for /tours infinite scroll
+  public async getHomeTourSections(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const userId = (req as any).user?._id || null;
+      const result = await tourService.getHomeTourSections(req.query, userId);
+      res.status(200).json({
+        success: true,
+        ...result,
+      });
+    } catch (error) {
+      logger.error("Controller Error: getHomeTourSections", error);
+      next(error);
+    }
+  }
+
   // Get ranked tour companies for banner slideshows
   public async getRankedTourCompanies(
     req: Request,

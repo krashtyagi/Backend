@@ -9,6 +9,7 @@ const tourController = new TourController();
 // Public routes
 router.get("/", optionalProtect, tourController.getTourCompanies);
 router.get("/companies", optionalProtect, tourController.getTourCompanies);
+router.get("/home/sections", optionalProtect, tourController.getHomeTourSections);
 router.get("/grouped-by-city", tourController.getTourCompaniesGroupedByCity);
 router.get("/companies/:id", optionalProtect, tourController.getTourCompanyById);
 router.get("/ranked", optionalProtect, tourController.getRankedTourCompanies);

@@ -823,6 +823,28 @@ var init_vendor_model = __esm({
         approvedBy: {
           type: Schema5.Types.ObjectId,
           ref: "User"
+        },
+        propertyDeadlineAt: {
+          type: Date,
+          default: null,
+          index: true
+        },
+        hasPropertyAdded: {
+          type: Boolean,
+          default: false
+        },
+        skippedBankDetails: {
+          type: Boolean,
+          default: false
+        },
+        skippedPropertyDetails: {
+          type: Boolean,
+          default: false
+        },
+        isTemporarilyDisabled: {
+          type: Boolean,
+          default: false,
+          index: true
         }
       },
       {
@@ -976,6 +998,427 @@ var init_review_model = __esm({
     });
     Review = mongoose20.model("Review", reviewSchema);
     review_model_default = Review;
+  }
+});
+
+// src/modules/popularSections/popularSection.model.ts
+import mongoose21, { Schema as Schema17 } from "mongoose";
+var popularSectionSchema, PopularSection, popularSection_model_default;
+var init_popularSection_model = __esm({
+  "src/modules/popularSections/popularSection.model.ts"() {
+    "use strict";
+    popularSectionSchema = new Schema17(
+      {
+        tagline: {
+          type: String,
+          required: true,
+          trim: true
+        },
+        city: {
+          type: String,
+          required: true,
+          trim: true
+        },
+        category: {
+          type: String,
+          enum: ["hotel", "tour", "cab", "bike", "adventure"],
+          default: "hotel",
+          index: true
+        },
+        aliases: {
+          type: [String],
+          default: []
+        },
+        order: {
+          type: Number,
+          default: 0,
+          index: true
+        },
+        isActive: {
+          type: Boolean,
+          default: true,
+          index: true
+        },
+        limit: {
+          type: Number,
+          default: 12
+        }
+      },
+      { timestamps: true }
+    );
+    popularSectionSchema.index({ category: 1, isActive: 1, order: 1 });
+    PopularSection = mongoose21.models.PopularSection || mongoose21.model("PopularSection", popularSectionSchema);
+    popularSection_model_default = PopularSection;
+  }
+});
+
+// src/modules/popularSections/popularSection.service.ts
+var popularSection_service_exports = {};
+__export(popularSection_service_exports, {
+  DEFAULT_HOTEL_SECTIONS: () => DEFAULT_HOTEL_SECTIONS,
+  DEFAULT_TOUR_SECTIONS: () => DEFAULT_TOUR_SECTIONS,
+  default: () => popularSection_service_default,
+  popularSectionService: () => popularSectionService
+});
+var DEFAULT_HOTEL_SECTIONS, DEFAULT_TOUR_SECTIONS, PopularSectionService, popularSectionService, popularSection_service_default;
+var init_popularSection_service = __esm({
+  "src/modules/popularSections/popularSection.service.ts"() {
+    "use strict";
+    init_popularSection_model();
+    DEFAULT_HOTEL_SECTIONS = [
+      {
+        tagline: "Popular Stays in Manali",
+        city: "Manali",
+        aliases: ["Siyal", "Simsa", "Old Manali", "Solang", "Vashisht", "Aleo"],
+        order: 0,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Popular Stays in Shimla",
+        city: "Shimla",
+        aliases: ["Sanjauli", "Kufri", "Mashobra", "Chotta Shimla", "Bhattakufer", "Dhalli"],
+        order: 1,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Popular Stays in Srinagar",
+        city: "Srinagar",
+        aliases: ["Dal Lake", "Lal Chowk", "Dalgate", "Nishat", "Shalimar"],
+        order: 2,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Luxury in Indore",
+        city: "Indore",
+        aliases: [],
+        order: 3,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Popular Homes In South Goa",
+        city: "Goa",
+        aliases: ["South Goa", "North Goa", "Calangute", "Candolim", "Baga", "Anjuna", "Panaji", "Vasco"],
+        order: 4,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Best in Delhi",
+        city: "Delhi",
+        aliases: ["New Delhi", "Delhi NCR", "South Delhi", "Dwarka"],
+        order: 5,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Popular Stays In Bengaluru",
+        city: "Bengaluru",
+        aliases: ["Bangalore", "Whitefield", "Koramangala", "Indiranagar", "Electronic City"],
+        order: 6,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Popular Homes In Rishikesh",
+        city: "Rishikesh",
+        aliases: ["Tapovan", "Laxman Jhula", "Ram Jhula", "Shivpuri"],
+        order: 7,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Luxury in Mumbai",
+        city: "Mumbai",
+        aliases: ["Navi Mumbai", "Thane", "Andheri", "Bandra", "Juhu", "Colaba"],
+        order: 8,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Stays in Gwalior",
+        city: "Gwalior",
+        aliases: [],
+        order: 9,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Villas & Resorts in Udaipur",
+        city: "Udaipur",
+        aliases: [],
+        order: 10,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Stays in Jaipur",
+        city: "Jaipur",
+        aliases: [],
+        order: 11,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Luxury Rentals in Lonavala",
+        city: "Lonavala",
+        aliases: ["Khandala"],
+        order: 12,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Heritage Homes in Mysore",
+        city: "Mysore",
+        aliases: [],
+        order: 13,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Coastal Villas in Kochi",
+        city: "Kochi",
+        aliases: [],
+        order: 14,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Hospitality Hub of Hyderabad",
+        city: "Hyderabad",
+        aliases: [],
+        order: 15,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Beachfront Stays in Pondicherry",
+        city: "Pondicherry",
+        aliases: [],
+        order: 16,
+        category: "hotel",
+        limit: 12
+      },
+      {
+        tagline: "Villas in Alibaug",
+        city: "Alibaug",
+        aliases: [],
+        order: 17,
+        category: "hotel",
+        limit: 12
+      }
+    ];
+    DEFAULT_TOUR_SECTIONS = [
+      {
+        tagline: "Top Tour Companies in Rishikesh",
+        city: "Rishikesh",
+        aliases: ["Tapovan", "Laxman Jhula", "Shivpuri", "Neelkanth"],
+        order: 0,
+        category: "tour",
+        limit: 12
+      },
+      {
+        tagline: "Himalayan Trekking & Expeditions",
+        city: "Manali",
+        aliases: ["Solang", "Rohtang", "Kasol", "Spiti", "Old Manali"],
+        order: 1,
+        category: "tour",
+        limit: 12
+      },
+      {
+        tagline: "Scenic Tours & Nature Trails in Shimla",
+        city: "Shimla",
+        aliases: ["Sanjauli", "Kufri", "Chail", "Mashobra", "Narkanda"],
+        order: 2,
+        category: "tour",
+        limit: 12
+      },
+      {
+        tagline: "Kashmir Paradise Tours",
+        city: "Srinagar",
+        aliases: ["Gulmarg", "Pahalgam", "Sonamarg", "Dal Lake"],
+        order: 3,
+        category: "tour",
+        limit: 12
+      },
+      {
+        tagline: "Water Sports & Heritage Tours in Goa",
+        city: "Goa",
+        aliases: ["Calangute", "Panaji", "Baga", "Dudhsagar", "North Goa", "South Goa"],
+        order: 4,
+        category: "tour",
+        limit: 12
+      },
+      {
+        tagline: "Royal Heritage Walks in Jaipur",
+        city: "Jaipur",
+        aliases: ["Amer", "Nahargarh", "Hawa Mahal", "Old City"],
+        order: 5,
+        category: "tour",
+        limit: 12
+      },
+      {
+        tagline: "Palaces & Lakes of Udaipur",
+        city: "Udaipur",
+        aliases: ["City Palace", "Pichola", "Fateh Sagar"],
+        order: 6,
+        category: "tour",
+        limit: 12
+      },
+      {
+        tagline: "Wildlife Safaris in Jim Corbett",
+        city: "Corbett",
+        aliases: ["Ramnagar", "Dhikala", "Bijrani", "Jim Corbett"],
+        order: 7,
+        category: "tour",
+        limit: 12
+      },
+      {
+        tagline: "Kerala Backwaters & Tea Trails",
+        city: "Munnar",
+        aliases: ["Alleppey", "Kochi", "Wayanad", "Varkala"],
+        order: 8,
+        category: "tour",
+        limit: 12
+      },
+      {
+        tagline: "Spiritual Ghats & Ganges Boat Tours",
+        city: "Varanasi",
+        aliases: ["Dashashwamedh", "Assi Ghat", "Kashi"],
+        order: 9,
+        category: "tour",
+        limit: 12
+      }
+    ];
+    PopularSectionService = class {
+      /**
+       * Seed default sections if empty
+       */
+      async seedDefaultSectionsIfEmpty(category = "hotel") {
+        const count = await popularSection_model_default.countDocuments({ category });
+        if (count === 0) {
+          const templateList = category === "tour" ? DEFAULT_TOUR_SECTIONS : DEFAULT_HOTEL_SECTIONS;
+          const itemsToInsert = templateList.map((sec, i) => ({
+            ...sec,
+            category,
+            isActive: true,
+            order: i
+          }));
+          await popularSection_model_default.insertMany(itemsToInsert);
+        }
+      }
+      /**
+       * Get active sections for client home carousel
+       */
+      async getActiveSections(category = "hotel") {
+        await this.seedDefaultSectionsIfEmpty(category);
+        return await popularSection_model_default.find({ category, isActive: true }).sort({ order: 1, createdAt: 1 }).lean();
+      }
+      /**
+       * Get all sections for Admin Management
+       */
+      async getAllSectionsForAdmin(category = "hotel") {
+        await this.seedDefaultSectionsIfEmpty(category);
+        return await popularSection_model_default.find({ category }).sort({ order: 1, createdAt: 1 }).lean();
+      }
+      /**
+       * Create a new destination section
+       */
+      async createSection(data) {
+        const category = data.category || "hotel";
+        let aliases = [];
+        if (Array.isArray(data.aliases)) {
+          aliases = data.aliases.map((a) => a.trim()).filter(Boolean);
+        } else if (typeof data.aliases === "string") {
+          aliases = data.aliases.split(/[,/]+/).map((a) => a.trim()).filter(Boolean);
+        }
+        let order = typeof data.order === "number" ? data.order : void 0;
+        if (order === void 0) {
+          const last = await popularSection_model_default.findOne({ category }).sort({ order: -1 }).select("order");
+          order = last && typeof last.order === "number" ? last.order + 1 : 0;
+        }
+        const section = new popularSection_model_default({
+          tagline: (data.tagline || "").trim(),
+          city: (data.city || "").trim(),
+          category,
+          aliases,
+          order,
+          isActive: data.isActive !== void 0 ? Boolean(data.isActive) : true,
+          limit: Number(data.limit) || 12
+        });
+        return await section.save();
+      }
+      /**
+       * Update an existing destination section
+       */
+      async updateSection(id, data) {
+        const updateData = {};
+        if (data.tagline !== void 0) updateData.tagline = data.tagline.trim();
+        if (data.city !== void 0) updateData.city = data.city.trim();
+        if (data.limit !== void 0) updateData.limit = Number(data.limit) || 12;
+        if (data.isActive !== void 0) updateData.isActive = Boolean(data.isActive);
+        if (data.order !== void 0) updateData.order = Number(data.order);
+        if (data.aliases !== void 0) {
+          if (Array.isArray(data.aliases)) {
+            updateData.aliases = data.aliases.map((a) => a.trim()).filter(Boolean);
+          } else if (typeof data.aliases === "string") {
+            updateData.aliases = data.aliases.split(/[,/]+/).map((a) => a.trim()).filter(Boolean);
+          }
+        }
+        const section = await popularSection_model_default.findByIdAndUpdate(id, updateData, { new: true });
+        if (!section) throw new Error("Destination section not found");
+        return section;
+      }
+      /**
+       * Toggle active state
+       */
+      async toggleActive(id) {
+        const section = await popularSection_model_default.findById(id);
+        if (!section) throw new Error("Destination section not found");
+        section.isActive = !section.isActive;
+        return await section.save();
+      }
+      /**
+       * Delete destination section
+       */
+      async deleteSection(id) {
+        const section = await popularSection_model_default.findByIdAndDelete(id);
+        if (!section) throw new Error("Destination section not found");
+        return section;
+      }
+      /**
+       * Reorder destination sections in bulk
+       */
+      async reorderSections(items) {
+        const bulkOps = items.map((item) => ({
+          updateOne: {
+            filter: { _id: item.id },
+            update: { $set: { order: item.order } }
+          }
+        }));
+        await popularSection_model_default.bulkWrite(bulkOps);
+        return true;
+      }
+      /**
+       * Reset default sections
+       */
+      async resetDefaultSections(category = "hotel") {
+        await popularSection_model_default.deleteMany({ category });
+        const templateList = category === "tour" ? DEFAULT_TOUR_SECTIONS : DEFAULT_HOTEL_SECTIONS;
+        const itemsToInsert = templateList.map((sec, i) => ({
+          ...sec,
+          category,
+          isActive: true,
+          order: i
+        }));
+        return await popularSection_model_default.insertMany(itemsToInsert);
+      }
+    };
+    popularSectionService = new PopularSectionService();
+    popularSection_service_default = popularSectionService;
   }
 });
 
@@ -4938,409 +5381,7 @@ var favorite_model_default = Favorite;
 // src/modules/hotels/hotel.service.ts
 init_review_model();
 init_logger();
-
-// src/modules/popularSections/popularSection.model.ts
-import mongoose21, { Schema as Schema17 } from "mongoose";
-var popularSectionSchema = new Schema17(
-  {
-    tagline: {
-      type: String,
-      required: true,
-      trim: true
-    },
-    city: {
-      type: String,
-      required: true,
-      trim: true
-    },
-    category: {
-      type: String,
-      enum: ["hotel", "tour", "cab", "bike", "adventure"],
-      default: "hotel",
-      index: true
-    },
-    aliases: {
-      type: [String],
-      default: []
-    },
-    order: {
-      type: Number,
-      default: 0,
-      index: true
-    },
-    isActive: {
-      type: Boolean,
-      default: true,
-      index: true
-    },
-    limit: {
-      type: Number,
-      default: 12
-    }
-  },
-  { timestamps: true }
-);
-popularSectionSchema.index({ category: 1, isActive: 1, order: 1 });
-var PopularSection = mongoose21.models.PopularSection || mongoose21.model("PopularSection", popularSectionSchema);
-var popularSection_model_default = PopularSection;
-
-// src/modules/popularSections/popularSection.service.ts
-var DEFAULT_HOTEL_SECTIONS = [
-  {
-    tagline: "Popular Stays in Manali",
-    city: "Manali",
-    aliases: ["Siyal", "Simsa", "Old Manali", "Solang", "Vashisht", "Aleo"],
-    order: 0,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Popular Stays in Shimla",
-    city: "Shimla",
-    aliases: ["Sanjauli", "Kufri", "Mashobra", "Chotta Shimla", "Bhattakufer", "Dhalli"],
-    order: 1,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Popular Stays in Srinagar",
-    city: "Srinagar",
-    aliases: ["Dal Lake", "Lal Chowk", "Dalgate", "Nishat", "Shalimar"],
-    order: 2,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Luxury in Indore",
-    city: "Indore",
-    aliases: [],
-    order: 3,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Popular Homes In South Goa",
-    city: "Goa",
-    aliases: ["South Goa", "North Goa", "Calangute", "Candolim", "Baga", "Anjuna", "Panaji", "Vasco"],
-    order: 4,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Best in Delhi",
-    city: "Delhi",
-    aliases: ["New Delhi", "Delhi NCR", "South Delhi", "Dwarka"],
-    order: 5,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Popular Stays In Bengaluru",
-    city: "Bengaluru",
-    aliases: ["Bangalore", "Whitefield", "Koramangala", "Indiranagar", "Electronic City"],
-    order: 6,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Popular Homes In Rishikesh",
-    city: "Rishikesh",
-    aliases: ["Tapovan", "Laxman Jhula", "Ram Jhula", "Shivpuri"],
-    order: 7,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Luxury in Mumbai",
-    city: "Mumbai",
-    aliases: ["Navi Mumbai", "Thane", "Andheri", "Bandra", "Juhu", "Colaba"],
-    order: 8,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Stays in Gwalior",
-    city: "Gwalior",
-    aliases: [],
-    order: 9,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Villas & Resorts in Udaipur",
-    city: "Udaipur",
-    aliases: [],
-    order: 10,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Stays in Jaipur",
-    city: "Jaipur",
-    aliases: [],
-    order: 11,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Luxury Rentals in Lonavala",
-    city: "Lonavala",
-    aliases: ["Khandala"],
-    order: 12,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Heritage Homes in Mysore",
-    city: "Mysore",
-    aliases: [],
-    order: 13,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Coastal Villas in Kochi",
-    city: "Kochi",
-    aliases: [],
-    order: 14,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Hospitality Hub of Hyderabad",
-    city: "Hyderabad",
-    aliases: [],
-    order: 15,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Beachfront Stays in Pondicherry",
-    city: "Pondicherry",
-    aliases: [],
-    order: 16,
-    category: "hotel",
-    limit: 12
-  },
-  {
-    tagline: "Villas in Alibaug",
-    city: "Alibaug",
-    aliases: [],
-    order: 17,
-    category: "hotel",
-    limit: 12
-  }
-];
-var DEFAULT_TOUR_SECTIONS = [
-  {
-    tagline: "Top Tour Companies in Rishikesh",
-    city: "Rishikesh",
-    aliases: ["Tapovan", "Laxman Jhula", "Shivpuri", "Neelkanth"],
-    order: 0,
-    category: "tour",
-    limit: 12
-  },
-  {
-    tagline: "Himalayan Trekking & Expeditions",
-    city: "Manali",
-    aliases: ["Solang", "Rohtang", "Kasol", "Spiti", "Old Manali"],
-    order: 1,
-    category: "tour",
-    limit: 12
-  },
-  {
-    tagline: "Scenic Tours & Nature Trails in Shimla",
-    city: "Shimla",
-    aliases: ["Sanjauli", "Kufri", "Chail", "Mashobra", "Narkanda"],
-    order: 2,
-    category: "tour",
-    limit: 12
-  },
-  {
-    tagline: "Kashmir Paradise Tours",
-    city: "Srinagar",
-    aliases: ["Gulmarg", "Pahalgam", "Sonamarg", "Dal Lake"],
-    order: 3,
-    category: "tour",
-    limit: 12
-  },
-  {
-    tagline: "Water Sports & Heritage Tours in Goa",
-    city: "Goa",
-    aliases: ["Calangute", "Panaji", "Baga", "Dudhsagar", "North Goa", "South Goa"],
-    order: 4,
-    category: "tour",
-    limit: 12
-  },
-  {
-    tagline: "Royal Heritage Walks in Jaipur",
-    city: "Jaipur",
-    aliases: ["Amer", "Nahargarh", "Hawa Mahal", "Old City"],
-    order: 5,
-    category: "tour",
-    limit: 12
-  },
-  {
-    tagline: "Palaces & Lakes of Udaipur",
-    city: "Udaipur",
-    aliases: ["City Palace", "Pichola", "Fateh Sagar"],
-    order: 6,
-    category: "tour",
-    limit: 12
-  },
-  {
-    tagline: "Wildlife Safaris in Jim Corbett",
-    city: "Corbett",
-    aliases: ["Ramnagar", "Dhikala", "Bijrani", "Jim Corbett"],
-    order: 7,
-    category: "tour",
-    limit: 12
-  },
-  {
-    tagline: "Kerala Backwaters & Tea Trails",
-    city: "Munnar",
-    aliases: ["Alleppey", "Kochi", "Wayanad", "Varkala"],
-    order: 8,
-    category: "tour",
-    limit: 12
-  },
-  {
-    tagline: "Spiritual Ghats & Ganges Boat Tours",
-    city: "Varanasi",
-    aliases: ["Dashashwamedh", "Assi Ghat", "Kashi"],
-    order: 9,
-    category: "tour",
-    limit: 12
-  }
-];
-var PopularSectionService = class {
-  /**
-   * Seed default sections if empty
-   */
-  async seedDefaultSectionsIfEmpty(category = "hotel") {
-    const count = await popularSection_model_default.countDocuments({ category });
-    if (count === 0) {
-      const templateList = category === "tour" ? DEFAULT_TOUR_SECTIONS : DEFAULT_HOTEL_SECTIONS;
-      const itemsToInsert = templateList.map((sec, i) => ({
-        ...sec,
-        category,
-        isActive: true,
-        order: i
-      }));
-      await popularSection_model_default.insertMany(itemsToInsert);
-    }
-  }
-  /**
-   * Get active sections for client home carousel
-   */
-  async getActiveSections(category = "hotel") {
-    await this.seedDefaultSectionsIfEmpty(category);
-    return await popularSection_model_default.find({ category, isActive: true }).sort({ order: 1, createdAt: 1 }).lean();
-  }
-  /**
-   * Get all sections for Admin Management
-   */
-  async getAllSectionsForAdmin(category = "hotel") {
-    await this.seedDefaultSectionsIfEmpty(category);
-    return await popularSection_model_default.find({ category }).sort({ order: 1, createdAt: 1 }).lean();
-  }
-  /**
-   * Create a new destination section
-   */
-  async createSection(data) {
-    const category = data.category || "hotel";
-    let aliases = [];
-    if (Array.isArray(data.aliases)) {
-      aliases = data.aliases.map((a) => a.trim()).filter(Boolean);
-    } else if (typeof data.aliases === "string") {
-      aliases = data.aliases.split(/[,/]+/).map((a) => a.trim()).filter(Boolean);
-    }
-    let order = typeof data.order === "number" ? data.order : void 0;
-    if (order === void 0) {
-      const last = await popularSection_model_default.findOne({ category }).sort({ order: -1 }).select("order");
-      order = last && typeof last.order === "number" ? last.order + 1 : 0;
-    }
-    const section = new popularSection_model_default({
-      tagline: (data.tagline || "").trim(),
-      city: (data.city || "").trim(),
-      category,
-      aliases,
-      order,
-      isActive: data.isActive !== void 0 ? Boolean(data.isActive) : true,
-      limit: Number(data.limit) || 12
-    });
-    return await section.save();
-  }
-  /**
-   * Update an existing destination section
-   */
-  async updateSection(id, data) {
-    const updateData = {};
-    if (data.tagline !== void 0) updateData.tagline = data.tagline.trim();
-    if (data.city !== void 0) updateData.city = data.city.trim();
-    if (data.limit !== void 0) updateData.limit = Number(data.limit) || 12;
-    if (data.isActive !== void 0) updateData.isActive = Boolean(data.isActive);
-    if (data.order !== void 0) updateData.order = Number(data.order);
-    if (data.aliases !== void 0) {
-      if (Array.isArray(data.aliases)) {
-        updateData.aliases = data.aliases.map((a) => a.trim()).filter(Boolean);
-      } else if (typeof data.aliases === "string") {
-        updateData.aliases = data.aliases.split(/[,/]+/).map((a) => a.trim()).filter(Boolean);
-      }
-    }
-    const section = await popularSection_model_default.findByIdAndUpdate(id, updateData, { new: true });
-    if (!section) throw new Error("Destination section not found");
-    return section;
-  }
-  /**
-   * Toggle active state
-   */
-  async toggleActive(id) {
-    const section = await popularSection_model_default.findById(id);
-    if (!section) throw new Error("Destination section not found");
-    section.isActive = !section.isActive;
-    return await section.save();
-  }
-  /**
-   * Delete destination section
-   */
-  async deleteSection(id) {
-    const section = await popularSection_model_default.findByIdAndDelete(id);
-    if (!section) throw new Error("Destination section not found");
-    return section;
-  }
-  /**
-   * Reorder destination sections in bulk
-   */
-  async reorderSections(items) {
-    const bulkOps = items.map((item) => ({
-      updateOne: {
-        filter: { _id: item.id },
-        update: { $set: { order: item.order } }
-      }
-    }));
-    await popularSection_model_default.bulkWrite(bulkOps);
-    return true;
-  }
-  /**
-   * Reset default sections
-   */
-  async resetDefaultSections(category = "hotel") {
-    await popularSection_model_default.deleteMany({ category });
-    const templateList = category === "tour" ? DEFAULT_TOUR_SECTIONS : DEFAULT_HOTEL_SECTIONS;
-    const itemsToInsert = templateList.map((sec, i) => ({
-      ...sec,
-      category,
-      isActive: true,
-      order: i
-    }));
-    return await popularSection_model_default.insertMany(itemsToInsert);
-  }
-};
-var popularSectionService = new PopularSectionService();
-var popularSection_service_default = popularSectionService;
-
-// src/modules/hotels/hotel.service.ts
+init_popularSection_service();
 var optimizeCloudinary = (url, transform = "f_auto,q_auto") => {
   if (!url || typeof url !== "string" || !url.includes("res.cloudinary.com") || !url.includes("/image/upload/") && !url.includes("/upload/")) {
     return url;
@@ -5963,7 +6004,7 @@ var getHomeHotels = async (query = {}, userId = null) => {
       isActive: true
     });
     if (!hotelsWithActiveRooms || hotelsWithActiveRooms.length === 0) {
-      return [];
+      return { hotels: [], sections: [] };
     }
     const filter = {
       _id: { $in: hotelsWithActiveRooms },
@@ -6032,7 +6073,7 @@ var getHomeHotels = async (query = {}, userId = null) => {
         numReviews: r.totalReviews
       };
     });
-    const formatAmenityName = (amenity) => {
+    const formatAmenityName2 = (amenity) => {
       const map = {
         free_wifi: "Free WiFi",
         wifi: "Free WiFi",
@@ -6053,7 +6094,7 @@ var getHomeHotels = async (query = {}, userId = null) => {
       const realRev = reviewMap[hotel._id.toString()];
       const rating = realRev && realRev.numReviews > 0 ? realRev.rating : typeof hotel.rating === "number" && hotel.rating > 0 ? Number(hotel.rating.toFixed(1)) : 0;
       const numReviews = realRev && realRev.numReviews > 0 ? realRev.numReviews : typeof hotel.numReviews === "number" ? hotel.numReviews : 0;
-      const amenities = Array.isArray(hotel.amenities) && hotel.amenities.length > 0 ? hotel.amenities.slice(0, 3).map(formatAmenityName) : [];
+      const amenities = Array.isArray(hotel.amenities) && hotel.amenities.length > 0 ? hotel.amenities.slice(0, 3).map(formatAmenityName2) : [];
       const rawImg = hotel.images?.[0]?.url;
       const image = rawImg ? optimizeCloudinary(rawImg, "f_auto,q_auto,w_600,c_limit") : "/hotels/room1.png";
       const startingPrice = priceMap[hotel._id.toString()] || 0;
@@ -6110,6 +6151,149 @@ var getHomeHotels = async (query = {}, userId = null) => {
   } catch (error) {
     throw error;
   }
+};
+var getHomeHotelSections = async (query = {}, userId = null) => {
+  const pageNum = Math.max(1, Number(query.page) || 1);
+  const limitNum = Math.min(12, Math.max(1, Number(query.limit) || 4));
+  const skip = (pageNum - 1) * limitNum;
+  const allActiveSections = await popularSection_service_default.getActiveSections("hotel");
+  const totalSections = allActiveSections.length;
+  const sectionSlice = allActiveSections.slice(skip, skip + limitNum);
+  if (sectionSlice.length === 0) {
+    return {
+      sections: [],
+      page: pageNum,
+      limit: limitNum,
+      totalSections,
+      hasMore: false,
+      nextPage: null
+    };
+  }
+  const hotelsWithActiveRooms = await roomType_model_default.distinct("hotelId", {
+    isActive: true
+  });
+  if (!hotelsWithActiveRooms || hotelsWithActiveRooms.length === 0) {
+    return {
+      sections: [],
+      page: pageNum,
+      limit: limitNum,
+      totalSections,
+      hasMore: false,
+      nextPage: null
+    };
+  }
+  const candidates = await hotel_model_default.find({
+    _id: { $in: hotelsWithActiveRooms },
+    isActive: true,
+    verificationStatus: "verified"
+  }).select("name city address images rating numReviews isFeatured rank amenities").sort({ isFeatured: -1, rank: 1, rating: -1, createdAt: -1 }).lean();
+  const matchedBySection = sectionSlice.map((section) => {
+    const limit = Number(section.limit) || 12;
+    const matched = candidates.filter((h) => matchesSection(h, section)).slice(0, limit);
+    return { section, matched };
+  });
+  const uniqueHotelMap = /* @__PURE__ */ new Map();
+  matchedBySection.forEach(({ matched }) => {
+    matched.forEach((h) => uniqueHotelMap.set(h._id.toString(), h));
+  });
+  const neededHotelIds = Array.from(uniqueHotelMap.values()).map((h) => h._id);
+  if (neededHotelIds.length === 0) {
+    const hasMore2 = skip + sectionSlice.length < totalSections;
+    return {
+      sections: [],
+      page: pageNum,
+      limit: limitNum,
+      totalSections,
+      hasMore: hasMore2,
+      nextPage: hasMore2 ? pageNum + 1 : null
+    };
+  }
+  const [priceAgg, reviewAgg, favorites] = await Promise.all([
+    roomType_model_default.aggregate([
+      { $match: { hotelId: { $in: neededHotelIds }, isActive: true } },
+      {
+        $group: {
+          _id: "$hotelId",
+          minPrice: {
+            $min: {
+              $cond: [
+                { $gt: ["$discountPrice", 0] },
+                "$discountPrice",
+                "$basePrice"
+              ]
+            }
+          }
+        }
+      }
+    ]),
+    review_model_default.aggregate([
+      { $match: { companyType: "hotel", companyId: { $in: neededHotelIds } } },
+      {
+        $group: {
+          _id: "$companyId",
+          averageRating: { $avg: "$rating" },
+          totalReviews: { $sum: 1 }
+        }
+      }
+    ]),
+    userId ? favorite_model_default.find({
+      user: userId,
+      itemType: "hotel",
+      itemId: { $in: neededHotelIds }
+    }).select("itemId").lean() : Promise.resolve([])
+  ]);
+  const priceMap = {};
+  priceAgg.forEach((p) => {
+    priceMap[p._id.toString()] = p.minPrice;
+  });
+  const reviewMap = {};
+  reviewAgg.forEach((r) => {
+    reviewMap[r._id.toString()] = {
+      rating: Number((r.averageRating || 0).toFixed(1)),
+      numReviews: r.totalReviews || 0
+    };
+  });
+  const favSet = new Set(favorites.map((f) => f.itemId.toString()));
+  const sections = matchedBySection.map(({ section, matched }) => ({
+    section: {
+      _id: section._id.toString(),
+      tagline: section.tagline,
+      city: section.city,
+      aliases: section.aliases || [],
+      order: section.order,
+      limit: section.limit
+    },
+    items: matched.map((h) => {
+      const idStr = h._id.toString();
+      const rev = reviewMap[idStr];
+      const rawImg = h.images?.[0]?.url;
+      return {
+        id: idStr,
+        _id: idStr,
+        title: h.name,
+        location: `${h.address?.city || h.city || "India"}, ${h.address?.country || "India"}`,
+        image: rawImg ? optimizeCloudinary(rawImg, "f_auto,q_auto,w_600,c_limit") : "/hotels/room1.png",
+        href: `/hotels/${idStr}`,
+        price: priceMap[idStr] || null,
+        rating: rev && rev.numReviews > 0 ? rev.rating : typeof h.rating === "number" && h.rating > 0 ? Number(h.rating.toFixed(1)) : 0,
+        numReviews: rev && rev.numReviews > 0 ? rev.numReviews : typeof h.numReviews === "number" ? h.numReviews : 0,
+        amenities: Array.isArray(h.amenities) ? h.amenities.slice(0, 3).map(
+          (a) => a.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+        ) : [],
+        isFavorite: favSet.has(idStr),
+        itemType: "hotel"
+      };
+    })
+  })).filter((s) => s.items.length > 0);
+  const hasMore = skip + sectionSlice.length < totalSections;
+  return {
+    sections,
+    page: pageNum,
+    limit: limitNum,
+    totalSections,
+    hasMore,
+    nextPage: hasMore ? pageNum + 1 : null
+  };
 };
 var getHotelDetails = async (hotelId, userId = null) => {
   const hotel = await hotel_model_default.findOne({
@@ -6830,6 +7014,9 @@ var HotelService = class {
   async getHomeHotels(query = {}, userId = null) {
     return getHomeHotels(query, userId);
   }
+  async getHomeHotelSections(query = {}, userId = null) {
+    return getHomeHotelSections(query, userId);
+  }
   async getHotelDetails(hotelId, userId = null) {
     return getHotelDetails(hotelId, userId);
   }
@@ -7033,6 +7220,25 @@ var HotelController = class {
     }
   }
   /**
+   * Get paginated hotel sections for /hotels infinite scroll
+   */
+  async getHomeHotelSections(req, res, next) {
+    try {
+      const userId = req.user?._id || null;
+      const result = await hotel_service_default.getHomeHotelSections(
+        req.query,
+        userId
+      );
+      res.status(200).json({
+        success: true,
+        ...result
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: getHomeHotelSections", error);
+      next(error);
+    }
+  }
+  /**
    * Get auto-suggestions for search
    */
   async getSuggestions(req, res, next) {
@@ -7094,6 +7300,7 @@ var getHotelAvailability2 = hotelController.getHotelAvailability.bind(hotelContr
 var updateHotel2 = hotelController.updateHotel.bind(hotelController);
 var getNearbyHotels = hotelController.getNearbyHotels.bind(hotelController);
 var getHomeHotels2 = hotelController.getHomeHotels.bind(hotelController);
+var getHomeHotelSections2 = hotelController.getHomeHotelSections.bind(hotelController);
 var getSuggestions2 = hotelController.getSuggestions.bind(hotelController);
 var searchHotels2 = hotelController.searchHotels.bind(hotelController);
 var getRankedHotels2 = hotelController.getRankedHotels.bind(hotelController);
@@ -7103,6 +7310,7 @@ var router3 = Router3();
 var hotelController2 = new HotelController();
 router3.get("/", betterAuthOptionalProtect, hotelController2.getHotels);
 router3.get("/home", betterAuthOptionalProtect, hotelController2.getHomeHotels);
+router3.get("/home/sections", betterAuthOptionalProtect, hotelController2.getHomeHotelSections);
 router3.get("/suggestions", hotelController2.getSuggestions);
 router3.get("/search", betterAuthOptionalProtect, hotelController2.searchHotels);
 router3.get("/nearby", hotelController2.getNearbyHotels);
@@ -9770,6 +9978,7 @@ var booking_service_default = booking_service;
 
 // src/modules/vendors/vendor.service.ts
 init_vendor_model();
+import crypto4 from "crypto";
 
 // src/modules/vendorBank/bank.model.ts
 import mongoose28, { Schema as Schema19 } from "mongoose";
@@ -10000,11 +10209,19 @@ var getVendorMe = async (userId) => {
           rejectionReasons: {},
           isSubmitted: false,
           serviceType: "hotel",
-          logo: user.avatar || null
+          logo: user.avatar || null,
+          hasPropertyAdded: false,
+          skippedBankDetails: false,
+          skippedPropertyDetails: false,
+          isTemporarilyDisabled: false,
+          propertyDeadlineAt: null,
+          daysRemaining: null
         },
         businessDetails: null,
         serviceDetails: null,
         approvedData: null,
+        bankDetails: null,
+        bankStatus: "not_added",
         user: {
           id: user._id,
           firstName: user.firstName,
@@ -10015,11 +10232,36 @@ var getVendorMe = async (userId) => {
         }
       };
     }
+    const ServiceModel = vendor.serviceType ? SERVICE_MODELS[vendor.serviceType] : null;
+    const existingPropertyCount = ServiceModel ? await ServiceModel.countDocuments({ vendorId: vendor._id }) : 0;
+    if (existingPropertyCount > 0) {
+      if (!vendor.hasPropertyAdded || vendor.isTemporarilyDisabled) {
+        vendor.hasPropertyAdded = true;
+        vendor.isTemporarilyDisabled = false;
+        vendor.propertyDeadlineAt = void 0;
+        if (vendor.status === "blocked" && vendor.blockReason?.includes("10 days")) {
+          vendor.status = "approved";
+          vendor.isActive = true;
+          vendor.isBlocked = false;
+          vendor.blockReason = void 0;
+        }
+        await vendor.save();
+      }
+    } else if (vendor.propertyDeadlineAt && /* @__PURE__ */ new Date() > new Date(vendor.propertyDeadlineAt)) {
+      if (vendor.status !== "blocked" && !vendor.isTemporarilyDisabled) {
+        vendor.isTemporarilyDisabled = true;
+        vendor.status = "blocked";
+        vendor.isActive = false;
+        vendor.isBlocked = true;
+        vendor.blockReason = "Account temporarily disabled: No property added within 10 days of registration";
+        vendor.blockedAt = /* @__PURE__ */ new Date();
+        await vendor.save();
+      }
+    }
     const bank = await bank_model_default.findOne({
       vendorId: vendor._id,
       isActive: true
     }).select("+accountNumber +ifscCode +upiId");
-    const ServiceModel = vendor.serviceType ? SERVICE_MODELS[vendor.serviceType] : null;
     let serviceData = null;
     if (ServiceModel) {
       if (vendor.activePropertyId) {
@@ -10154,7 +10396,13 @@ var getVendorMe = async (userId) => {
         rejectionReasons: vendor.rejectionReasons || {},
         isSubmitted: vendor.isSubmitted,
         logo: vendor.logo?.url || (typeof vendor.logo === "string" ? vendor.logo : user.avatar || null),
-        serviceType: vendor.serviceType
+        serviceType: vendor.serviceType,
+        hasPropertyAdded: Boolean(vendor.hasPropertyAdded || serviceData || existingPropertyCount > 0),
+        skippedBankDetails: vendor.skippedBankDetails ?? false,
+        skippedPropertyDetails: vendor.skippedPropertyDetails ?? false,
+        isTemporarilyDisabled: vendor.isTemporarilyDisabled ?? false,
+        propertyDeadlineAt: existingPropertyCount > 0 ? null : vendor.propertyDeadlineAt || null,
+        daysRemaining: existingPropertyCount > 0 || !vendor.propertyDeadlineAt ? null : Math.max(0, Math.ceil((new Date(vendor.propertyDeadlineAt).getTime() - Date.now()) / (1e3 * 60 * 60 * 24)))
       },
       businessDetails: {
         businessName: vendor.businessName,
@@ -10166,18 +10414,18 @@ var getVendorMe = async (userId) => {
         state: vendor.state,
         country: vendor.country
       },
-      // documents: vendor.verificationDocs || [],
-      // bankDetails: bank
-      //   ? {
-      //       accountHolderName: bank.accountHolderName,
-      //       bankName: bank.bankName,
-      //       accountNumber: bank.accountNumber,
-      //       ifscCode: bank.ifscCode,
-      //       branchName: bank.branchName,
-      //       upiId: bank.upiId,
-      //       verificationStatus: bank.verificationStatus,
-      //     }
-      //   : null,
+      bankDetails: bank ? {
+        accountHolderName: bank.accountHolderName,
+        bankName: bank.bankName,
+        accountNumber: bank.accountNumber,
+        ifscCode: bank.ifscCode,
+        branchName: bank.branchName,
+        upiId: bank.upiId,
+        verificationStatus: bank.verificationStatus,
+        bankProof: bank.bankProof,
+        adminRemark: bank.adminRemark
+      } : null,
+      bankStatus: bank ? bank.verificationStatus : "not_added",
       serviceDetails
     };
     if (vendor.status === "approved") {
@@ -10252,27 +10500,99 @@ var createVendorProfile = async (userId, vendorData) => {
     throw error;
   }
 };
+var skipBankDetails = async (vendor) => {
+  try {
+    vendor.skippedBankDetails = true;
+    if (vendor.currentStep <= 2) {
+      vendor.currentStep = 3;
+      vendor.registrationStep = Math.max(vendor.registrationStep, 3);
+    }
+    await vendor.save();
+    return vendor;
+  } catch (error) {
+    logger_default.error("Service Error: skipBankDetails", error);
+    throw error;
+  }
+};
+var skipPropertyDetails = async (vendor) => {
+  try {
+    if (!vendor.businessName || !vendor.serviceType) {
+      throw new Error("Please complete business profile first");
+    }
+    vendor.skippedPropertyDetails = true;
+    vendor.hasPropertyAdded = false;
+    if (!vendor.propertyDeadlineAt) {
+      vendor.propertyDeadlineAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1e3);
+    }
+    vendor.currentStep = 4;
+    vendor.registrationStep = 4;
+    vendor.isSubmitted = true;
+    vendor.submittedAt = /* @__PURE__ */ new Date();
+    vendor.status = "approved";
+    vendor.approvedAt = /* @__PURE__ */ new Date();
+    if (!vendor.propertyId) {
+      let uniqueId = "";
+      let isUnique = false;
+      while (!isUnique) {
+        uniqueId = String(Math.floor(1e5 + crypto4.randomInt(9e5)));
+        const existing = await vendor_model_default.findOne({ propertyId: uniqueId });
+        if (!existing) isUnique = true;
+      }
+      vendor.propertyId = uniqueId;
+    }
+    await vendor.save();
+    return vendor;
+  } catch (error) {
+    logger_default.error("Service Error: skipPropertyDetails", error);
+    throw error;
+  }
+};
 var submitVendor = async (vendor) => {
   try {
-    if (vendor.isSubmitted) {
-      throw new Error("Already submitted");
-    }
-    if (vendor.currentStep !== 4) {
-      throw new Error("Please complete all steps before submitting");
-    }
-    if (vendor.rejectedSteps && vendor.rejectedSteps.length > 0) {
-      throw new Error("Please fix all issues before submitting");
+    if (vendor.isSubmitted && vendor.status === "approved") {
+      return vendor;
     }
     if (!vendor.serviceType || !vendor.businessName) {
       throw new Error("Incomplete vendor profile");
     }
-    vendor.status = "pending";
+    const ServiceModel = SERVICE_MODELS[vendor.serviceType];
+    let propertyDoc = null;
+    if (ServiceModel) {
+      propertyDoc = await ServiceModel.findOne({ vendorId: vendor._id });
+    }
+    if (propertyDoc) {
+      vendor.hasPropertyAdded = true;
+      vendor.skippedPropertyDetails = false;
+      if (!vendor.activePropertyId) {
+        vendor.activePropertyId = propertyDoc._id;
+      }
+    } else {
+      vendor.hasPropertyAdded = false;
+      vendor.skippedPropertyDetails = true;
+      if (!vendor.propertyDeadlineAt) {
+        vendor.propertyDeadlineAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1e3);
+      }
+    }
+    if (!vendor.propertyId) {
+      let uniqueId = "";
+      let isUnique = false;
+      while (!isUnique) {
+        uniqueId = String(Math.floor(1e5 + crypto4.randomInt(9e5)));
+        const existing = await vendor_model_default.findOne({ propertyId: uniqueId });
+        if (!existing) isUnique = true;
+      }
+      vendor.propertyId = uniqueId;
+    }
+    vendor.currentStep = 4;
+    vendor.registrationStep = 4;
     vendor.isSubmitted = true;
     vendor.submittedAt = /* @__PURE__ */ new Date();
+    vendor.status = "approved";
+    vendor.approvedAt = /* @__PURE__ */ new Date();
     await vendor.save();
     let hotel = null;
-    if (vendor.serviceType === "hotel") {
-      hotel = await hotel_model_default.findOne({ vendorId: vendor._id });
+    if (vendor.serviceType === "hotel" && propertyDoc) {
+      hotel = propertyDoc;
     }
     Promise.all([
       sendAdminVendorNotificationEmail(vendor, hotel),
@@ -10754,6 +11074,12 @@ var VendorService = class {
   async submitVendor(vendor) {
     return submitVendor(vendor);
   }
+  async skipBankDetails(vendor) {
+    return skipBankDetails(vendor);
+  }
+  async skipPropertyDetails(vendor) {
+    return skipPropertyDetails(vendor);
+  }
   async getVendorByUserId(userId) {
     return getVendorByUserId(userId);
   }
@@ -10830,7 +11156,7 @@ var VendorController = class {
       const updatedVendor = await vendor_service_default.submitVendor(vendor);
       res.status(200).json({
         success: true,
-        message: "Submitted successfully. Waiting for admin approval.",
+        message: "Submitted successfully.",
         data: {
           status: updatedVendor.status,
           currentStep: updatedVendor.currentStep
@@ -10838,6 +11164,55 @@ var VendorController = class {
       });
     } catch (error) {
       logger_default.error("Controller Error: submitVendor", error);
+      next(error);
+    }
+  }
+  // Skip bank details step during registration
+  async skipBank(req, res, next) {
+    try {
+      const userId = req.user._id;
+      const vendor = await vendor_model_default.findOne({ userId });
+      if (!vendor) {
+        res.status(404).json({ success: false, message: "Vendor profile not found" });
+        return;
+      }
+      const updated = await vendor_service_default.skipBankDetails(vendor);
+      res.status(200).json({
+        success: true,
+        message: "Bank details step skipped. You can fill this in Settings later.",
+        data: {
+          currentStep: updated.currentStep,
+          registrationStep: updated.registrationStep,
+          skippedBankDetails: updated.skippedBankDetails
+        }
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: skipBank", error);
+      next(error);
+    }
+  }
+  // Skip property details step during registration
+  async skipProperty(req, res, next) {
+    try {
+      const userId = req.user._id;
+      const vendor = await vendor_model_default.findOne({ userId });
+      if (!vendor) {
+        res.status(404).json({ success: false, message: "Vendor profile not found" });
+        return;
+      }
+      const updated = await vendor_service_default.skipPropertyDetails(vendor);
+      res.status(200).json({
+        success: true,
+        message: "Property step skipped. Please add your property within 10 days to keep your account active.",
+        data: {
+          status: updated.status,
+          currentStep: updated.currentStep,
+          propertyDeadlineAt: updated.propertyDeadlineAt,
+          skippedPropertyDetails: updated.skippedPropertyDetails
+        }
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: skipProperty", error);
       next(error);
     }
   }
@@ -11274,6 +11649,8 @@ var vendorController = new VendorController();
 var getVendorMe2 = vendorController.getVendorMe.bind(vendorController);
 var createVendorProfile2 = vendorController.createVendorProfile.bind(vendorController);
 var submitVendor2 = vendorController.submitVendor.bind(vendorController);
+var skipBank = vendorController.skipBank.bind(vendorController);
+var skipProperty = vendorController.skipProperty.bind(vendorController);
 var getVendorBookings2 = vendorController.getVendorBookings.bind(vendorController);
 var getVendorBookingDetail2 = vendorController.getVendorBookingDetail.bind(vendorController);
 var getVendorRoomTypes3 = vendorController.getVendorRoomTypes.bind(vendorController);
@@ -11667,6 +12044,18 @@ router7.post(
   authorize("vendor"),
   vendorController2.submitVendor
 );
+router7.post(
+  "/skip-bank",
+  betterAuthProtect,
+  authorize("vendor"),
+  vendorController2.skipBank
+);
+router7.post(
+  "/skip-property",
+  betterAuthProtect,
+  authorize("vendor"),
+  vendorController2.skipProperty
+);
 router7.patch(
   "/hotels/:id",
   betterAuthProtect,
@@ -11867,7 +12256,7 @@ import { Router as Router10 } from "express";
 
 // src/modules/payments/payment.service.ts
 import mongoose37 from "mongoose";
-import crypto4 from "crypto";
+import crypto5 from "crypto";
 init_booking_model();
 init_payment_model();
 init_availability_model();
@@ -11900,7 +12289,7 @@ var verifyPayment = async (data) => {
       throw new Error("Payment session expired");
     }
     const body = `${razorpay_order_id}|${razorpay_payment_id}`;
-    const expectedSignature = crypto4.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(body).digest("hex");
+    const expectedSignature = crypto5.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(body).digest("hex");
     if (expectedSignature !== razorpay_signature) {
       throw new Error("Invalid payment signature");
     }
@@ -12826,9 +13215,9 @@ var getFavoritesSummary = async (userId) => {
   }
   const coverImages = [];
   for (const fav of favorites) {
-    const Model41 = SERVICE_MODELS3[fav.itemType];
-    if (!Model41) continue;
-    const item = await Model41.findById(fav.itemId).select("images").lean();
+    const Model44 = SERVICE_MODELS3[fav.itemType];
+    if (!Model44) continue;
+    const item = await Model44.findById(fav.itemId).select("images").lean();
     if (!item) continue;
     const thumbnail = getThumbnail(item, fav.itemType);
     if (thumbnail) {
@@ -12851,9 +13240,9 @@ var getMyTripFavorites = async (userId, page = 1, limit = 10) => {
   }).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean();
   const results = [];
   for (const fav of favorites) {
-    const Model41 = SERVICE_MODELS3[fav.itemType];
-    if (!Model41) continue;
-    const item = await Model41.findOne({
+    const Model44 = SERVICE_MODELS3[fav.itemType];
+    if (!Model44) continue;
+    const item = await Model44.findOne({
       _id: fav.itemId,
       isActive: true
     }).lean();
@@ -12988,31 +13377,53 @@ init_vendor_model();
 
 // src/modules/vendorBank/bank.service.ts
 init_logger();
+var getBankDetails = async (vendorId) => {
+  try {
+    const bank = await bank_model_default.findOne({ vendorId, isActive: true }).select(
+      "+accountNumber +ifscCode +upiId"
+    );
+    return bank;
+  } catch (error) {
+    logger_default.error("Service Error: getBankDetails", error);
+    throw error;
+  }
+};
 var createBankDetails = async (vendor, bankData) => {
   try {
-    if (vendor.isSubmitted && vendor.status !== "rejected") {
-      throw new Error("Already submitted. Cannot edit.");
-    }
-    if (vendor.currentStep !== 2 && vendor.status !== "rejected") {
-      throw new Error("Invalid step flow");
-    }
-    if (vendor.status === "rejected" && !vendor.rejectedSteps.includes(3)) {
+    if (vendor.status === "rejected" && !vendor.rejectedSteps?.includes(3)) {
       throw new Error("Fix required step first");
     }
-    let bank = await bank_model_default.findOne({ vendorId: vendor._id });
+    let bank = await bank_model_default.findOne({ vendorId: vendor._id }).select(
+      "+accountNumber +ifscCode +upiId"
+    );
     if (bank) {
-      Object.assign(bank, bankData);
+      bank.accountHolderName = bankData.accountHolderName || bank.accountHolderName;
+      bank.bankName = bankData.bankName || bank.bankName;
+      if (bankData.accountNumber) bank.accountNumber = bankData.accountNumber;
+      if (bankData.ifscCode) bank.ifscCode = bankData.ifscCode;
+      if (bankData.branchName !== void 0) bank.branchName = bankData.branchName;
+      if (bankData.upiId !== void 0) bank.upiId = bankData.upiId;
+      if (bankData.bankProof) bank.bankProof = bankData.bankProof;
       bank.verificationStatus = "pending";
       await bank.save();
     } else {
       bank = await bank_model_default.create({
         vendorId: vendor._id,
-        ...bankData,
+        accountHolderName: bankData.accountHolderName,
+        bankName: bankData.bankName,
+        accountNumber: bankData.accountNumber,
+        ifscCode: bankData.ifscCode,
+        branchName: bankData.branchName,
+        upiId: bankData.upiId,
+        bankProof: bankData.bankProof,
         verificationStatus: "pending"
       });
     }
-    vendor.currentStep = 3;
-    vendor.registrationStep = Math.max(vendor.registrationStep, 3);
+    vendor.skippedBankDetails = false;
+    if (vendor.currentStep === 2) {
+      vendor.currentStep = 3;
+      vendor.registrationStep = Math.max(vendor.registrationStep, 3);
+    }
     if (vendor.rejectedSteps?.includes(3)) {
       vendor.rejectedSteps = vendor.rejectedSteps.filter(
         (s) => s !== 3
@@ -13021,7 +13432,7 @@ var createBankDetails = async (vendor, bankData) => {
     if (vendor.rejectionReasons) {
       delete vendor.rejectionReasons["3"];
     }
-    if (!vendor.rejectedSteps || vendor.rejectedSteps.length === 0) {
+    if (!vendor.isSubmitted && (!vendor.rejectedSteps || vendor.rejectedSteps.length === 0)) {
       vendor.status = "draft";
     }
     await vendor.save();
@@ -13032,6 +13443,7 @@ var createBankDetails = async (vendor, bankData) => {
   }
 };
 var bank_service = {
+  getBankDetails,
   createBankDetails
 };
 var bank_service_default = bank_service;
@@ -13039,22 +13451,50 @@ var bank_service_default = bank_service;
 // src/modules/vendorBank/bank.controller.ts
 init_logger();
 var BankController = class {
-  //Create vendor bank details
+  // Get vendor bank details
+  async getBankDetails(req, res, next) {
+    try {
+      const userId = req.user._id;
+      const vendor = await vendor_model_default.findOne({ userId });
+      if (!vendor) {
+        res.status(404).json({
+          success: false,
+          message: "Vendor profile not found"
+        });
+        return;
+      }
+      const bank = await bank_service_default.getBankDetails(vendor._id);
+      res.status(200).json({
+        success: true,
+        data: bank || null,
+        bankStatus: bank ? bank.verificationStatus : "not_added"
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: getBankDetails", error);
+      next(error);
+    }
+  }
+  // Create or update vendor bank details
   async createBankDetails(req, res, next) {
     try {
       const userId = req.user._id;
       const vendor = await vendor_model_default.findOne({ userId });
       if (!vendor) {
-        throw new Error("Vendor profile not found");
+        res.status(404).json({
+          success: false,
+          message: "Vendor profile not found"
+        });
+        return;
       }
       const bank = await bank_service_default.createBankDetails(vendor, req.body);
       res.status(200).json({
         success: true,
-        message: "Step 3 saved successfully",
+        message: "Bank details saved successfully",
         data: {
           currentStep: vendor.currentStep,
           registrationStep: vendor.registrationStep,
-          status: vendor.status
+          status: vendor.status,
+          bank
         }
       });
     } catch (error) {
@@ -13067,7 +13507,19 @@ var BankController = class {
 // src/modules/vendorBank/bank.routes.ts
 var router14 = Router14();
 var bankController = new BankController();
+router14.get(
+  "/",
+  betterAuthProtect,
+  authorize("vendor"),
+  bankController.getBankDetails
+);
 router14.post(
+  "/",
+  betterAuthProtect,
+  authorize("vendor"),
+  bankController.createBankDetails
+);
+router14.put(
   "/",
   betterAuthProtect,
   authorize("vendor"),
@@ -16640,6 +17092,205 @@ var getTourCompaniesGroupedByCity = async () => {
     throw error;
   }
 };
+var getHomeTourSections = async (query = {}, userId = null) => {
+  const TourService2 = (await Promise.resolve().then(() => (init_tourService_model(), tourService_model_exports))).default;
+  const Review2 = (await Promise.resolve().then(() => (init_review_model(), review_model_exports))).default;
+  const popularSectionService2 = (await Promise.resolve().then(() => (init_popularSection_service(), popularSection_service_exports))).default;
+  const pageNum = Math.max(1, Number(query.page) || 1);
+  const limitNum = Math.min(12, Math.max(1, Number(query.limit) || 4));
+  const skip = (pageNum - 1) * limitNum;
+  const allActiveSections = await popularSectionService2.getActiveSections("tour");
+  const totalSections = allActiveSections.length;
+  const sectionSlice = allActiveSections.slice(skip, skip + limitNum);
+  const companiesWithActiveTours = await TourService2.distinct("tour", {
+    isActive: true
+  });
+  if (!companiesWithActiveTours || companiesWithActiveTours.length === 0) {
+    return {
+      sections: [],
+      page: pageNum,
+      limit: limitNum,
+      totalSections,
+      hasMore: false,
+      nextPage: null
+    };
+  }
+  const allCompanies = await tour_model_default.find({
+    _id: { $in: companiesWithActiveTours },
+    verificationStatus: "verified",
+    isActive: true
+  }).select({
+    name: 1,
+    location: 1,
+    address: 1,
+    features: 1,
+    rating: 1,
+    isFeatured: 1,
+    createdAt: 1,
+    images: { $slice: 1 }
+  }).sort({ isFeatured: -1, createdAt: -1 }).lean();
+  const matchesTourSection = (company, section) => {
+    const cityTarget = (section.city || "").toLowerCase().trim();
+    const aliases = Array.isArray(section.aliases) ? section.aliases.map((a) => a.toLowerCase().trim()) : [];
+    const fields = [
+      company.location?.city,
+      company.location?.state,
+      company.address?.city,
+      company.address?.areaName,
+      company.address?.district,
+      company.address?.formattedAddress
+    ].filter((s) => typeof s === "string" && s.trim().length > 0).map((s) => s.toLowerCase());
+    return fields.some(
+      (f) => cityTarget && f.includes(cityTarget) || aliases.some((a) => a && f.includes(a))
+    );
+  };
+  const rawSections = [];
+  if (pageNum === 1 && allCompanies.length > 0) {
+    rawSections.push({
+      section: {
+        _id: "featured-tour-operators",
+        tagline: "Featured Tour Operators & Agencies",
+        city: "",
+        aliases: [],
+        order: -1,
+        limit: 12
+      },
+      matched: allCompanies.slice(0, 12)
+    });
+  }
+  sectionSlice.forEach((sec) => {
+    const lim = Number(sec.limit) || 12;
+    const matched = allCompanies.filter((c) => matchesTourSection(c, sec)).slice(0, lim);
+    if (matched.length > 0) {
+      rawSections.push({
+        section: {
+          _id: sec._id.toString(),
+          tagline: sec.tagline,
+          city: sec.city,
+          aliases: sec.aliases || [],
+          order: sec.order,
+          limit: sec.limit
+        },
+        matched
+      });
+    }
+  });
+  const hasMore = skip + sectionSlice.length < totalSections;
+  if (!hasMore && allCompanies.length > 0) {
+    const coveredIds = /* @__PURE__ */ new Set();
+    rawSections.forEach(
+      ({ matched }) => matched.forEach((c) => coveredIds.add(c._id.toString()))
+    );
+    const groupedUnmatched = {};
+    allCompanies.forEach((c) => {
+      const inAnySection = allActiveSections.some(
+        (sec) => matchesTourSection(c, sec)
+      );
+      if (!inAnySection) {
+        const city = (c.location?.city || c.address?.city || "India").trim();
+        if (!groupedUnmatched[city]) groupedUnmatched[city] = [];
+        groupedUnmatched[city].push(c);
+      }
+    });
+    Object.entries(groupedUnmatched).forEach(([city, items]) => {
+      rawSections.push({
+        section: {
+          _id: `city-${city.toLowerCase().replace(/\s+/g, "-")}`,
+          tagline: `Top Tour Companies in ${city}`,
+          city,
+          aliases: [],
+          order: 999,
+          limit: 12
+        },
+        matched: items.slice(0, 12)
+      });
+    });
+  }
+  const neededMap = /* @__PURE__ */ new Map();
+  rawSections.forEach(
+    ({ matched }) => matched.forEach((c) => neededMap.set(c._id.toString(), c))
+  );
+  const neededIds = Array.from(neededMap.values()).map((c) => c._id);
+  const [priceAgg, reviewAgg, favorites] = await Promise.all([
+    neededIds.length > 0 ? TourService2.aggregate([
+      { $match: { tour: { $in: neededIds }, isActive: true } },
+      {
+        $group: {
+          _id: "$tour",
+          minPrice: {
+            $min: {
+              $cond: [
+                { $gt: ["$discountPrice", 0] },
+                "$discountPrice",
+                "$basePrice"
+              ]
+            }
+          }
+        }
+      }
+    ]) : Promise.resolve([]),
+    neededIds.length > 0 ? Review2.aggregate([
+      { $match: { companyType: "tour", companyId: { $in: neededIds } } },
+      {
+        $group: {
+          _id: "$companyId",
+          averageRating: { $avg: "$rating" },
+          reviewCount: { $sum: 1 }
+        }
+      }
+    ]) : Promise.resolve([]),
+    userId && neededIds.length > 0 ? favorite_model_default.find({
+      user: userId,
+      itemType: "tour",
+      itemId: { $in: neededIds }
+    }).select("itemId").lean() : Promise.resolve([])
+  ]);
+  const priceMap = {};
+  priceAgg.forEach((p) => {
+    priceMap[p._id.toString()] = p.minPrice;
+  });
+  const reviewMap = {};
+  reviewAgg.forEach((r) => {
+    reviewMap[r._id.toString()] = {
+      rating: Number((r.averageRating || 0).toFixed(1)),
+      count: r.reviewCount || 0
+    };
+  });
+  const favSet = new Set(favorites.map((f) => f.itemId.toString()));
+  const sections = rawSections.map(({ section, matched }) => ({
+    section,
+    items: matched.map((c) => {
+      const idStr = c._id.toString();
+      const rawImg = c.images?.[0]?.url || (typeof c.images?.[0] === "string" ? c.images[0] : null) || "/tours/tour-image.png";
+      const realRev = reviewMap[idStr];
+      const city = c.location?.city || c.address?.city || "India";
+      return {
+        id: idStr,
+        _id: idStr,
+        title: c.name,
+        location: `${city}, India`,
+        image: optimizeCloudinary2(rawImg, "f_auto,q_auto,w_700,c_limit"),
+        href: `/tours/${idStr}`,
+        price: priceMap[idStr] || null,
+        rating: realRev ? realRev.rating : c.rating?.average ? Number(c.rating.average.toFixed(1)) : 0,
+        numReviews: realRev ? realRev.count : c.rating?.count || 0,
+        amenities: Array.isArray(c.features) ? c.features.slice(0, 3).map(
+          (f) => f.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase())
+        ) : ["Guided Tour"],
+        isFavorite: favSet.has(idStr),
+        itemType: "tour"
+      };
+    })
+  }));
+  return {
+    sections,
+    page: pageNum,
+    limit: limitNum,
+    totalSections,
+    hasMore,
+    nextPage: hasMore ? pageNum + 1 : null
+  };
+};
 var getRankedTourCompanies = async (rank, page = 1, limit = 10) => {
   try {
     const TourService2 = (await Promise.resolve().then(() => (init_tourService_model(), tourService_model_exports))).default;
@@ -16705,6 +17356,9 @@ var TourCompanyService = class {
   }
   async getRankedTourCompanies(rank, page = 1, limit = 10) {
     return getRankedTourCompanies(rank, page, limit);
+  }
+  async getHomeTourSections(query = {}, userId = null) {
+    return getHomeTourSections(query, userId);
   }
 };
 var tourCompanyService = new TourCompanyService();
@@ -16776,6 +17430,20 @@ var TourController = class {
       next(error);
     }
   }
+  // Get paginated tour sections for /tours infinite scroll
+  async getHomeTourSections(req, res, next) {
+    try {
+      const userId = req.user?._id || null;
+      const result = await tour_service_default.getHomeTourSections(req.query, userId);
+      res.status(200).json({
+        success: true,
+        ...result
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: getHomeTourSections", error);
+      next(error);
+    }
+  }
   // Get ranked tour companies for banner slideshows
   async getRankedTourCompanies(req, res, next) {
     try {
@@ -16797,6 +17465,7 @@ var router22 = Router22();
 var tourController = new TourController();
 router22.get("/", betterAuthOptionalProtect, tourController.getTourCompanies);
 router22.get("/companies", betterAuthOptionalProtect, tourController.getTourCompanies);
+router22.get("/home/sections", betterAuthOptionalProtect, tourController.getHomeTourSections);
 router22.get("/grouped-by-city", tourController.getTourCompaniesGroupedByCity);
 router22.get("/companies/:id", betterAuthOptionalProtect, tourController.getTourCompanyById);
 router22.get("/ranked", betterAuthOptionalProtect, tourController.getRankedTourCompanies);
@@ -17701,7 +18370,7 @@ import { Router as Router24 } from "express";
 
 // src/modules/multiServiceBookings/booking.service.ts
 import mongoose46 from "mongoose";
-import crypto5 from "crypto";
+import crypto6 from "crypto";
 init_booking_model2();
 init_payment_model2();
 init_vendor_model();
@@ -17836,7 +18505,7 @@ var createBooking2 = async (data, userId) => {
     }
     const taxAmount = Number((baseAmount * taxPercentage / 100).toFixed(2));
     const totalAmount = Number((baseAmount + taxAmount).toFixed(2));
-    const bookingReference = "BK-" + crypto5.randomBytes(6).toString("hex").toUpperCase();
+    const bookingReference = "BK-" + crypto6.randomBytes(6).toString("hex").toUpperCase();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1e3);
     const [booking] = await booking_model_default2.create(
       [
@@ -17946,7 +18615,7 @@ var verifyPayment2 = async (data) => {
       throw new Error("Payment session expired");
     }
     const body = `${razorpay_order_id}|${razorpay_payment_id}`;
-    const expectedSignature = crypto5.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(body).digest("hex");
+    const expectedSignature = crypto6.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(body).digest("hex");
     if (expectedSignature !== razorpay_signature) {
       throw new Error("Invalid payment signature");
     }
@@ -19395,6 +20064,13 @@ var addVendorProperty = async (userId, propertyData) => {
           `Adding additional properties is not supported for service type: ${vendor.serviceType}`
         );
     }
+    vendor.hasPropertyAdded = true;
+    vendor.skippedPropertyDetails = false;
+    vendor.isTemporarilyDisabled = false;
+    if (!vendor.activePropertyId) {
+      vendor.activePropertyId = newProperty._id;
+    }
+    await vendor.save();
     return {
       _id: newProperty._id,
       name: newProperty.name,
@@ -19489,9 +20165,9 @@ var getPendingAdditionalProperties = async (query = {}) => {
     const typesToQuery = serviceType ? [serviceType] : ["hotel", "tour"];
     const allPending = [];
     for (const type of typesToQuery) {
-      const Model41 = SERVICE_MODELS4[type];
-      if (!Model41) continue;
-      const pendingProps = await Model41.find({
+      const Model44 = SERVICE_MODELS4[type];
+      if (!Model44) continue;
+      const pendingProps = await Model44.find({
         vendorId: { $in: vendorIdList },
         verificationStatus: "pending",
         isActive: false
@@ -19504,7 +20180,7 @@ var getPendingAdditionalProperties = async (query = {}) => {
         }
       }).sort({ createdAt: -1 }).lean();
       for (const prop of pendingProps) {
-        const verifiedCount = await Model41.countDocuments({
+        const verifiedCount = await Model44.countDocuments({
           vendorId: prop.vendorId?._id || prop.vendorId,
           verificationStatus: "verified",
           isActive: true
@@ -19550,9 +20226,9 @@ var approveAdditionalProperty = async (serviceType, propertyId, adminId) => {
     if (!mongoose49.Types.ObjectId.isValid(propertyId)) {
       throw new Error("Invalid property ID");
     }
-    const Model41 = SERVICE_MODELS4[serviceType];
-    if (!Model41) throw new Error("Invalid service type");
-    const property = await Model41.findById(propertyId);
+    const Model44 = SERVICE_MODELS4[serviceType];
+    if (!Model44) throw new Error("Invalid service type");
+    const property = await Model44.findById(propertyId);
     if (!property) throw new Error("Property not found");
     if (property.verificationStatus === "verified" && property.isActive) {
       throw new Error("Property is already approved");
@@ -19570,6 +20246,12 @@ var approveAdditionalProperty = async (serviceType, propertyId, adminId) => {
       }));
     }
     await property.save();
+    if (!vendor.activePropertyId) {
+      vendor.activePropertyId = property._id;
+    }
+    vendor.hasPropertyAdded = true;
+    vendor.isTemporarilyDisabled = false;
+    await vendor.save();
     return {
       _id: property._id,
       name: property.name,
@@ -19586,9 +20268,9 @@ var rejectAdditionalProperty = async (serviceType, propertyId, reason, adminId) 
     if (!mongoose49.Types.ObjectId.isValid(propertyId)) {
       throw new Error("Invalid property ID");
     }
-    const Model41 = SERVICE_MODELS4[serviceType];
-    if (!Model41) throw new Error("Invalid service type");
-    const property = await Model41.findById(propertyId);
+    const Model44 = SERVICE_MODELS4[serviceType];
+    if (!Model44) throw new Error("Invalid service type");
+    const property = await Model44.findById(propertyId);
     if (!property) throw new Error("Property not found");
     property.verificationStatus = "rejected";
     property.isActive = false;
@@ -19777,6 +20459,511 @@ var VendorPropertyController = class {
 };
 var vendorPropertyController = new VendorPropertyController();
 
+// src/modules/vendorProperty/propertyTransfer.service.ts
+import mongoose51 from "mongoose";
+
+// src/modules/vendorProperty/propertyTransfer.model.ts
+import mongoose50, { Schema as Schema29 } from "mongoose";
+var propertyTransferRequestSchema = new Schema29(
+  {
+    propertyId: {
+      type: Schema29.Types.ObjectId,
+      required: true,
+      index: true
+    },
+    propertyName: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    serviceType: {
+      type: String,
+      enum: ["hotel", "adventure", "cab", "bike", "tour"],
+      required: true,
+      index: true
+    },
+    senderVendorId: {
+      type: Schema29.Types.ObjectId,
+      ref: "Vendor",
+      required: true,
+      index: true
+    },
+    senderUserId: {
+      type: Schema29.Types.ObjectId,
+      ref: "User",
+      required: true
+    },
+    receiverVendorId: {
+      type: Schema29.Types.ObjectId,
+      ref: "Vendor",
+      required: true,
+      index: true
+    },
+    receiverUserId: {
+      type: Schema29.Types.ObjectId,
+      ref: "User",
+      required: true
+    },
+    receiverEmail: {
+      type: String,
+      required: true,
+      lowercase: true,
+      trim: true,
+      index: true
+    },
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected", "cancelled"],
+      default: "pending",
+      index: true
+    },
+    reason: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+    adminRemark: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+    reviewedBy: {
+      type: Schema29.Types.ObjectId,
+      ref: "User"
+    },
+    reviewedAt: {
+      type: Date
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+propertyTransferRequestSchema.index({ propertyId: 1, status: 1 });
+propertyTransferRequestSchema.index({ senderVendorId: 1, status: 1 });
+propertyTransferRequestSchema.index({ receiverVendorId: 1, status: 1 });
+var PropertyTransferRequest = mongoose50.model(
+  "PropertyTransferRequest",
+  propertyTransferRequestSchema
+);
+var propertyTransfer_model_default = PropertyTransferRequest;
+
+// src/modules/vendorProperty/propertyTransfer.service.ts
+init_vendor_model();
+init_review_model();
+init_logger();
+var SERVICE_MODELS5 = {
+  hotel: hotel_model_default,
+  cab: cab_model_default,
+  bike: bike_model_default,
+  tour: tour_model_default,
+  adventure: adventure_model_default
+};
+var MAX_PROPERTIES2 = 50;
+var createTransferRequest = async (userId, propertyId, receiverEmail, reason = "") => {
+  try {
+    if (!mongoose51.Types.ObjectId.isValid(propertyId)) {
+      throw new Error("Invalid property ID");
+    }
+    const trimmedEmail = (receiverEmail || "").trim().toLowerCase();
+    if (!trimmedEmail) {
+      throw new Error("Receiver email is required");
+    }
+    const senderVendor = await vendor_model_default.findOne({ userId });
+    if (!senderVendor) {
+      throw new Error("Sender vendor profile not found");
+    }
+    if (senderVendor.status !== "approved" || !senderVendor.isActive) {
+      throw new Error("Only active approved vendors can transfer properties");
+    }
+    if (!senderVendor.serviceType) {
+      throw new Error("Sender vendor has no service type configured");
+    }
+    const ServiceModel = SERVICE_MODELS5[senderVendor.serviceType];
+    if (!ServiceModel) {
+      throw new Error(`Unsupported service type: ${senderVendor.serviceType}`);
+    }
+    const property = await ServiceModel.findOne({
+      _id: propertyId,
+      vendorId: senderVendor._id
+    });
+    if (!property) {
+      throw new Error(
+        "Property not found or does not belong to your vendor account"
+      );
+    }
+    const existingPending = await propertyTransfer_model_default.findOne({
+      propertyId,
+      status: "pending"
+    });
+    if (existingPending) {
+      throw new Error(
+        "A transfer request is already pending for this property"
+      );
+    }
+    const receiverUser = await auth_model_default.findOne({ email: trimmedEmail });
+    if (!receiverUser) {
+      throw new Error(
+        `No account found with email: ${trimmedEmail}. Receiver must be registered.`
+      );
+    }
+    const receiverVendor = await vendor_model_default.findOne({ userId: receiverUser._id });
+    if (!receiverVendor) {
+      throw new Error(
+        "Receiver account is not registered as a vendor. Receiver must have a vendor profile."
+      );
+    }
+    if (senderVendor._id.toString() === receiverVendor._id.toString()) {
+      throw new Error("Cannot transfer property to your own account");
+    }
+    if (receiverVendor.status !== "approved" || !receiverVendor.isActive) {
+      throw new Error(
+        "Receiver vendor account is not active or approved. Transfers can only be made to active vendors."
+      );
+    }
+    if (senderVendor.serviceType !== receiverVendor.serviceType) {
+      throw new Error(
+        `Category mismatch: Both sender and receiver must offer the same service type (Sender: ${senderVendor.serviceType}, Receiver: ${receiverVendor.serviceType})`
+      );
+    }
+    const receiverExistingCount = await ServiceModel.countDocuments({
+      vendorId: receiverVendor._id
+    });
+    if (receiverExistingCount >= MAX_PROPERTIES2) {
+      throw new Error(
+        `Receiver already owns maximum allowed properties (${MAX_PROPERTIES2})`
+      );
+    }
+    const transferRequest = await propertyTransfer_model_default.create({
+      propertyId: property._id,
+      propertyName: property.name || "Unnamed Property",
+      serviceType: senderVendor.serviceType,
+      senderVendorId: senderVendor._id,
+      senderUserId: senderVendor.userId,
+      receiverVendorId: receiverVendor._id,
+      receiverUserId: receiverVendor.userId,
+      receiverEmail: trimmedEmail,
+      status: "pending",
+      reason: reason.trim()
+    });
+    return transferRequest;
+  } catch (error) {
+    logger_default.error("Service Error: createTransferRequest", error);
+    throw error;
+  }
+};
+var getVendorTransferRequests = async (userId) => {
+  try {
+    const vendor = await vendor_model_default.findOne({ userId });
+    if (!vendor) throw new Error("Vendor profile not found");
+    const sentRequests = await propertyTransfer_model_default.find({
+      senderVendorId: vendor._id
+    }).sort({ createdAt: -1 }).lean();
+    const receivedRequests = await propertyTransfer_model_default.find({
+      receiverVendorId: vendor._id
+    }).sort({ createdAt: -1 }).lean();
+    return {
+      sent: sentRequests,
+      received: receivedRequests
+    };
+  } catch (error) {
+    logger_default.error("Service Error: getVendorTransferRequests", error);
+    throw error;
+  }
+};
+var cancelTransferRequest = async (userId, requestId) => {
+  try {
+    const vendor = await vendor_model_default.findOne({ userId });
+    if (!vendor) throw new Error("Vendor profile not found");
+    const request = await propertyTransfer_model_default.findOne({
+      _id: requestId,
+      senderVendorId: vendor._id,
+      status: "pending"
+    });
+    if (!request) {
+      throw new Error("Pending transfer request not found or unauthorized");
+    }
+    request.status = "cancelled";
+    await request.save();
+    return { success: true, message: "Transfer request cancelled" };
+  } catch (error) {
+    logger_default.error("Service Error: cancelTransferRequest", error);
+    throw error;
+  }
+};
+var getAdminTransferRequests = async (query = {}) => {
+  try {
+    const { page = 1, limit = 10, status, search, serviceType } = query;
+    const skip = (Number(page) - 1) * Number(limit);
+    const filter = {};
+    if (status && status !== "all") {
+      filter.status = status;
+    }
+    if (serviceType && serviceType !== "all") {
+      filter.serviceType = serviceType;
+    }
+    if (search) {
+      filter.$or = [
+        { propertyName: { $regex: search, $options: "i" } },
+        { receiverEmail: { $regex: search, $options: "i" } }
+      ];
+    }
+    const [total, requests] = await Promise.all([
+      propertyTransfer_model_default.countDocuments(filter),
+      propertyTransfer_model_default.find(filter).populate("senderUserId", "firstName lastName email phoneNumber").populate("receiverUserId", "firstName lastName email phoneNumber").sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean()
+    ]);
+    return {
+      requests,
+      pagination: {
+        page: Number(page),
+        limit: Number(limit),
+        total,
+        totalPages: Math.ceil(total / Number(limit)) || 1
+      }
+    };
+  } catch (error) {
+    logger_default.error("Service Error: getAdminTransferRequests", error);
+    throw error;
+  }
+};
+var approveTransferRequest = async (requestId, adminId, adminRemark = "") => {
+  try {
+    if (!mongoose51.Types.ObjectId.isValid(requestId)) {
+      throw new Error("Invalid request ID");
+    }
+    const request = await propertyTransfer_model_default.findById(requestId);
+    if (!request) {
+      throw new Error("Transfer request not found");
+    }
+    if (request.status !== "pending") {
+      throw new Error(`Request is already ${request.status}`);
+    }
+    const ServiceModel = SERVICE_MODELS5[request.serviceType];
+    if (!ServiceModel) {
+      throw new Error(`Unsupported service type: ${request.serviceType}`);
+    }
+    const property = await ServiceModel.findById(request.propertyId);
+    if (!property) {
+      throw new Error("Property to transfer no longer exists");
+    }
+    if (property.vendorId.toString() !== request.senderVendorId.toString()) {
+      throw new Error("Property is no longer owned by the sender vendor");
+    }
+    const receiverVendor = await vendor_model_default.findById(request.receiverVendorId);
+    if (!receiverVendor || receiverVendor.status !== "approved" || !receiverVendor.isActive) {
+      throw new Error("Receiver vendor is no longer active or approved");
+    }
+    if (receiverVendor.serviceType !== request.serviceType) {
+      throw new Error("Receiver service type no longer matches property service type");
+    }
+    property.vendorId = receiverVendor._id;
+    await property.save();
+    await review_model_default.updateMany(
+      { companyId: property._id },
+      { vendorId: receiverVendor._id }
+    );
+    const senderVendor = await vendor_model_default.findById(request.senderVendorId);
+    if (senderVendor) {
+      const senderRemainingCount = await ServiceModel.countDocuments({
+        vendorId: senderVendor._id
+      });
+      if (senderVendor.activePropertyId?.toString() === property._id.toString()) {
+        if (senderRemainingCount > 0) {
+          const nextProp = await ServiceModel.findOne({
+            vendorId: senderVendor._id
+          });
+          senderVendor.activePropertyId = nextProp ? nextProp._id : null;
+        } else {
+          senderVendor.activePropertyId = null;
+        }
+      }
+      if (senderRemainingCount === 0) {
+        senderVendor.hasPropertyAdded = false;
+        senderVendor.propertyDeadlineAt = new Date(
+          Date.now() + 10 * 24 * 60 * 60 * 1e3
+        );
+      }
+      await senderVendor.save();
+    }
+    receiverVendor.hasPropertyAdded = true;
+    receiverVendor.isTemporarilyDisabled = false;
+    if (!receiverVendor.activePropertyId) {
+      receiverVendor.activePropertyId = property._id;
+    }
+    await receiverVendor.save();
+    request.status = "approved";
+    request.adminRemark = adminRemark.trim() || "Approved by administrator";
+    request.reviewedBy = adminId;
+    request.reviewedAt = /* @__PURE__ */ new Date();
+    await request.save();
+    return {
+      success: true,
+      message: "Property transferred successfully",
+      data: request
+    };
+  } catch (error) {
+    logger_default.error("Service Error: approveTransferRequest", error);
+    throw error;
+  }
+};
+var rejectTransferRequest = async (requestId, adminId, adminRemark = "") => {
+  try {
+    if (!mongoose51.Types.ObjectId.isValid(requestId)) {
+      throw new Error("Invalid request ID");
+    }
+    const request = await propertyTransfer_model_default.findById(requestId);
+    if (!request) {
+      throw new Error("Transfer request not found");
+    }
+    if (request.status !== "pending") {
+      throw new Error(`Request is already ${request.status}`);
+    }
+    request.status = "rejected";
+    request.adminRemark = adminRemark.trim() || "Rejected by administrator";
+    request.reviewedBy = adminId;
+    request.reviewedAt = /* @__PURE__ */ new Date();
+    await request.save();
+    return {
+      success: true,
+      message: "Property transfer request rejected",
+      data: request
+    };
+  } catch (error) {
+    logger_default.error("Service Error: rejectTransferRequest", error);
+    throw error;
+  }
+};
+
+// src/modules/vendorProperty/propertyTransfer.controller.ts
+init_logger();
+var PropertyTransferController = class {
+  // Vendor: create transfer request
+  async createTransferRequest(req, res, next) {
+    try {
+      const userId = req.user._id;
+      const { propertyId, receiverEmail, reason } = req.body;
+      if (!propertyId || !receiverEmail) {
+        res.status(400).json({
+          success: false,
+          message: "propertyId and receiverEmail are required"
+        });
+        return;
+      }
+      const result = await createTransferRequest(
+        userId,
+        propertyId,
+        receiverEmail,
+        reason
+      );
+      res.status(201).json({
+        success: true,
+        message: "Property transfer request submitted for admin verification",
+        data: result
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: createTransferRequest", error);
+      res.status(400).json({
+        success: false,
+        message: error.message || "Failed to create transfer request"
+      });
+    }
+  }
+  // Vendor: get my transfer requests
+  async getVendorTransferRequests(req, res, next) {
+    try {
+      const userId = req.user._id;
+      const result = await getVendorTransferRequests(userId);
+      res.status(200).json({
+        success: true,
+        data: result
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: getVendorTransferRequests", error);
+      next(error);
+    }
+  }
+  // Vendor: cancel my pending transfer request
+  async cancelTransferRequest(req, res, next) {
+    try {
+      const userId = req.user._id;
+      const { id } = req.params;
+      const result = await cancelTransferRequest(userId, String(id));
+      res.status(200).json({
+        success: true,
+        message: result.message
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: cancelTransferRequest", error);
+      res.status(400).json({
+        success: false,
+        message: error.message || "Failed to cancel transfer request"
+      });
+    }
+  }
+  // Admin: list all transfer requests
+  async getAdminTransferRequests(req, res, next) {
+    try {
+      const result = await getAdminTransferRequests(req.query);
+      res.status(200).json({
+        success: true,
+        data: result
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: getAdminTransferRequests", error);
+      next(error);
+    }
+  }
+  // Admin: approve transfer request
+  async approveTransferRequest(req, res, next) {
+    try {
+      const adminId = req.user._id;
+      const { id } = req.params;
+      const { remark } = req.body;
+      const result = await approveTransferRequest(
+        String(id),
+        adminId,
+        remark
+      );
+      res.status(200).json({
+        success: true,
+        message: result.message,
+        data: result.data
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: approveTransferRequest", error);
+      res.status(400).json({
+        success: false,
+        message: error.message || "Failed to approve transfer request"
+      });
+    }
+  }
+  // Admin: reject transfer request
+  async rejectTransferRequest(req, res, next) {
+    try {
+      const adminId = req.user._id;
+      const { id } = req.params;
+      const { remark } = req.body;
+      const result = await rejectTransferRequest(
+        String(id),
+        adminId,
+        remark
+      );
+      res.status(200).json({
+        success: true,
+        message: result.message,
+        data: result.data
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: rejectTransferRequest", error);
+      res.status(400).json({
+        success: false,
+        message: error.message || "Failed to reject transfer request"
+      });
+    }
+  }
+};
+var propertyTransferController = new PropertyTransferController();
+
 // src/modules/vendorProperty/property.routes.ts
 var router30 = Router30();
 var controller4 = new VendorPropertyController();
@@ -19804,6 +20991,24 @@ router30.post(
   authorize("vendor"),
   controller4.switchActiveProperty
 );
+router30.post(
+  "/transfer",
+  betterAuthProtect,
+  authorize("vendor"),
+  propertyTransferController.createTransferRequest
+);
+router30.get(
+  "/transfers",
+  betterAuthProtect,
+  authorize("vendor"),
+  propertyTransferController.getVendorTransferRequests
+);
+router30.delete(
+  "/transfers/:id",
+  betterAuthProtect,
+  authorize("vendor"),
+  propertyTransferController.cancelTransferRequest
+);
 var property_routes_default = router30;
 
 // src/modules/admin/property/property.routes.ts
@@ -19811,16 +21016,16 @@ import { Router as Router31 } from "express";
 
 // src/modules/admin/property/property.service.ts
 init_vendor_model();
-import mongoose51 from "mongoose";
-import crypto6 from "crypto";
+import mongoose53 from "mongoose";
+import crypto7 from "crypto";
 init_tourService_model();
 
 // src/modules/admin/property/deletedProperty.model.ts
-import mongoose50, { Schema as Schema29 } from "mongoose";
-var deletedPropertySchema = new Schema29(
+import mongoose52, { Schema as Schema30 } from "mongoose";
+var deletedPropertySchema = new Schema30(
   {
     originalVendorId: {
-      type: Schema29.Types.ObjectId,
+      type: Schema30.Types.ObjectId,
       index: true
     },
     propertyId: {
@@ -19870,7 +21075,7 @@ var deletedPropertySchema = new Schema29(
       trim: true
     },
     deletedBy: {
-      type: Schema29.Types.ObjectId,
+      type: Schema30.Types.ObjectId,
       ref: "User"
     },
     deletedAt: {
@@ -19884,7 +21089,7 @@ var deletedPropertySchema = new Schema29(
   }
 );
 deletedPropertySchema.index({ deletedAt: -1 });
-var DeletedProperty = mongoose50.model("DeletedProperty", deletedPropertySchema);
+var DeletedProperty = mongoose52.model("DeletedProperty", deletedPropertySchema);
 var deletedProperty_model_default = DeletedProperty;
 
 // src/modules/admin/property/property.service.ts
@@ -20130,7 +21335,7 @@ var getAllProperties = async (query) => {
 };
 var getPropertyDetail = async (vendorId, propertyId) => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -20146,7 +21351,7 @@ var getPropertyDetail = async (vendorId, propertyId) => {
     const ServiceModel = vendor.serviceType ? serviceModelMap[vendor.serviceType] : null;
     if (ServiceModel) {
       allProperties = await ServiceModel.find({ vendorId }).sort({ createdAt: -1 }).lean();
-      if (propertyId && mongoose51.Types.ObjectId.isValid(propertyId)) {
+      if (propertyId && mongoose53.Types.ObjectId.isValid(propertyId)) {
         business = allProperties.find(
           (p) => p._id.toString() === propertyId.toString()
         ) || null;
@@ -20254,7 +21459,7 @@ var getPropertyDetail = async (vendorId, propertyId) => {
 };
 var approveVendor = async (vendorId, adminId) => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -20324,7 +21529,7 @@ var approveVendor = async (vendorId, adminId) => {
       let uniqueId;
       let isUnique = false;
       while (!isUnique) {
-        uniqueId = String(Math.floor(1e5 + crypto6.randomInt(9e5)));
+        uniqueId = String(Math.floor(1e5 + crypto7.randomInt(9e5)));
         const existing = await vendor_model_default.findOne({ propertyId: uniqueId });
         if (!existing) isUnique = true;
       }
@@ -20350,7 +21555,7 @@ var updateBusinessRank = async (serviceType, businessId, rank) => {
     if (!validRanks.includes(rank)) {
       throw new Error("Invalid rank value");
     }
-    if (!mongoose51.Types.ObjectId.isValid(businessId)) {
+    if (!mongoose53.Types.ObjectId.isValid(businessId)) {
       throw new Error("Invalid business ID");
     }
     const BusinessModel = serviceModelMap[serviceType];
@@ -20380,17 +21585,17 @@ var updatePropertyImages = async (identifier, payload) => {
     if (!Array.isArray(images)) {
       throw new Error("Images array is required");
     }
-    if (!mongoose51.Types.ObjectId.isValid(identifier)) {
+    if (!mongoose53.Types.ObjectId.isValid(identifier)) {
       throw new Error("Invalid ID provided");
     }
     let targetBusiness = null;
     let resolvedServiceType = serviceType || "hotel";
-    if (propertyId && mongoose51.Types.ObjectId.isValid(propertyId)) {
+    if (propertyId && mongoose53.Types.ObjectId.isValid(propertyId)) {
       const TargetModel = serviceModelMap[resolvedServiceType] || hotel_model_default;
       targetBusiness = await TargetModel.findById(propertyId);
       if (!targetBusiness) {
-        for (const [sType, Model41] of Object.entries(serviceModelMap)) {
-          const found = await Model41.findById(propertyId);
+        for (const [sType, Model44] of Object.entries(serviceModelMap)) {
+          const found = await Model44.findById(propertyId);
           if (found) {
             targetBusiness = found;
             resolvedServiceType = sType;
@@ -20403,8 +21608,8 @@ var updatePropertyImages = async (identifier, payload) => {
       const DirectModel = serviceModelMap[resolvedServiceType] || hotel_model_default;
       targetBusiness = await DirectModel.findById(identifier);
       if (!targetBusiness) {
-        for (const [sType, Model41] of Object.entries(serviceModelMap)) {
-          const found = await Model41.findById(identifier);
+        for (const [sType, Model44] of Object.entries(serviceModelMap)) {
+          const found = await Model44.findById(identifier);
           if (found) {
             targetBusiness = found;
             resolvedServiceType = sType;
@@ -20456,7 +21661,7 @@ var updatePropertyImages = async (identifier, payload) => {
 };
 var markIssue = async (vendorId, step, reason, adminId) => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     if (![2, 3, 4].includes(step)) {
@@ -20493,7 +21698,7 @@ var markIssue = async (vendorId, step, reason, adminId) => {
 };
 var verifySection = async (vendorId, step, adminId) => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     if (![2, 3, 4].includes(step)) {
@@ -20558,7 +21763,7 @@ var verifySection = async (vendorId, step, adminId) => {
 };
 var rejectVendor = async (vendorId, body, adminId) => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -20599,7 +21804,7 @@ var rejectVendor = async (vendorId, body, adminId) => {
 };
 var getPropertyListings = async (vendorId, propertyId) => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -20618,7 +21823,7 @@ var getPropertyListings = async (vendorId, propertyId) => {
       };
     }
     let business = null;
-    if (propertyId && mongoose51.Types.ObjectId.isValid(propertyId)) {
+    if (propertyId && mongoose53.Types.ObjectId.isValid(propertyId)) {
       business = await BusinessModel.findOne({ _id: propertyId, vendorId }).lean();
     }
     if (!business && vendor.activePropertyId) {
@@ -20698,7 +21903,7 @@ var getPropertyListings = async (vendorId, propertyId) => {
 };
 var blockVendor = async (vendorId, adminId, reason = "") => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -20782,7 +21987,7 @@ var blockVendor = async (vendorId, adminId, reason = "") => {
 };
 var unblockVendor = async (vendorId, adminId) => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -20792,9 +21997,13 @@ var unblockVendor = async (vendorId, adminId) => {
     vendor.status = "approved";
     vendor.isBlocked = false;
     vendor.isActive = true;
+    vendor.isTemporarilyDisabled = false;
     vendor.blockedAt = void 0;
     vendor.blockedBy = void 0;
     vendor.blockReason = void 0;
+    if (!vendor.hasPropertyAdded) {
+      vendor.propertyDeadlineAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1e3);
+    }
     await vendor.save();
     switch (vendor.serviceType) {
       case "hotel": {
@@ -20862,7 +22071,7 @@ var unblockVendor = async (vendorId, adminId) => {
 };
 var deleteProperty = async (vendorId, adminId = null, reason = "") => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -21000,7 +22209,7 @@ var cleanAllDeletedProperties = async () => {
 };
 var deleteDeletedPropertyRecord = async (id) => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(id)) {
+    if (!mongoose53.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid record ID");
     }
     await deletedProperty_model_default.findByIdAndDelete(id);
@@ -21451,7 +22660,7 @@ var property_routes_default2 = router31;
 import { Router as Router32 } from "express";
 
 // src/modules/admin/user/user.service.ts
-import mongoose52 from "mongoose";
+import mongoose54 from "mongoose";
 init_booking_model();
 init_booking_model2();
 var getAllUsers = async (query) => {
@@ -21612,7 +22821,7 @@ var getUserBookings2 = async (userId, query) => {
     const hotelPipeline = [
       {
         $match: {
-          userId: new mongoose52.Types.ObjectId(userId)
+          userId: new mongoose54.Types.ObjectId(userId)
         }
       },
       // HOTEL
@@ -21659,7 +22868,7 @@ var getUserBookings2 = async (userId, query) => {
     const genericPipeline = [
       {
         $match: {
-          userId: new mongoose52.Types.ObjectId(userId)
+          userId: new mongoose54.Types.ObjectId(userId)
         }
       },
       {
@@ -21701,14 +22910,14 @@ var getUserBookings2 = async (userId, query) => {
       skip + Number(limit)
     );
     let userDoc = null;
-    if (mongoose52.isValidObjectId(userId)) {
+    if (mongoose54.isValidObjectId(userId)) {
       userDoc = await auth_model_default.findById(userId).select("firstName lastName email phoneNumber role isActive avatar createdAt");
     }
-    if (!userDoc && mongoose52.connection.db) {
-      userDoc = await mongoose52.connection.db.collection("user").findOne({
+    if (!userDoc && mongoose54.connection.db) {
+      userDoc = await mongoose54.connection.db.collection("user").findOne({
         $or: [
           { id: userId },
-          ...mongoose52.isValidObjectId(userId) ? [{ _id: new mongoose52.Types.ObjectId(userId) }] : []
+          ...mongoose54.isValidObjectId(userId) ? [{ _id: new mongoose54.Types.ObjectId(userId) }] : []
         ]
       });
     }
@@ -21730,8 +22939,8 @@ var getBookingDetail2 = async (userId, bookingId) => {
     const hotelPipeline = [
       {
         $match: {
-          _id: new mongoose52.Types.ObjectId(bookingId),
-          userId: new mongoose52.Types.ObjectId(userId)
+          _id: new mongoose54.Types.ObjectId(bookingId),
+          userId: new mongoose54.Types.ObjectId(userId)
         }
       },
       // HOTEL
@@ -21875,8 +23084,8 @@ var getBookingDetail2 = async (userId, bookingId) => {
     const genericPipeline = [
       {
         $match: {
-          _id: new mongoose52.Types.ObjectId(bookingId),
-          userId: new mongoose52.Types.ObjectId(userId)
+          _id: new mongoose54.Types.ObjectId(bookingId),
+          userId: new mongoose54.Types.ObjectId(userId)
         }
       },
       // VENDOR
@@ -22009,7 +23218,7 @@ var updateUserStatus = async (userId, body) => {
     if (typeof isActive !== "boolean") {
       throw new Error("isActive must be true or false");
     }
-    if (!mongoose52.Types.ObjectId.isValid(userId)) {
+    if (!mongoose54.Types.ObjectId.isValid(userId)) {
       throw new Error("Invalid user ID format");
     }
     const existingUser = await auth_model_default.findOne({
@@ -22061,14 +23270,14 @@ var updateUserStatus = async (userId, body) => {
 };
 var getUserById = async (userId) => {
   let userDoc = null;
-  if (mongoose52.isValidObjectId(userId)) {
+  if (mongoose54.isValidObjectId(userId)) {
     userDoc = await auth_model_default.findById(userId).select("-password");
   }
-  if (!userDoc && mongoose52.connection.db) {
-    userDoc = await mongoose52.connection.db.collection("user").findOne({
+  if (!userDoc && mongoose54.connection.db) {
+    userDoc = await mongoose54.connection.db.collection("user").findOne({
       $or: [
         { id: userId },
-        ...mongoose52.isValidObjectId(userId) ? [{ _id: new mongoose52.Types.ObjectId(userId) }] : []
+        ...mongoose54.isValidObjectId(userId) ? [{ _id: new mongoose54.Types.ObjectId(userId) }] : []
       ]
     });
   }
@@ -22210,7 +23419,7 @@ import { Router as Router33 } from "express";
 // src/modules/admin/booking/booking.service.ts
 init_booking_model();
 init_booking_model2();
-import mongoose53 from "mongoose";
+import mongoose55 from "mongoose";
 var getBookingStats = async () => {
   try {
     const todayStart = /* @__PURE__ */ new Date();
@@ -22528,10 +23737,10 @@ var getAllBookings = async (query) => {
 };
 var getBookingDetail3 = async (bookingId) => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(bookingId)) {
+    if (!mongoose55.Types.ObjectId.isValid(bookingId)) {
       throw new Error("Invalid booking ID");
     }
-    const objectId = new mongoose53.Types.ObjectId(bookingId);
+    const objectId = new mongoose55.Types.ObjectId(bookingId);
     const hotelBooking = await booking_model_default.aggregate([
       { $match: { _id: objectId } },
       {
@@ -23231,7 +24440,7 @@ init_payment_model2();
 init_booking_model();
 init_booking_model2();
 init_availability_model();
-import mongoose54 from "mongoose";
+import mongoose56 from "mongoose";
 var getAllPayments = async (query) => {
   try {
     const {
@@ -23555,7 +24764,7 @@ var getPaymentDetail = async (paymentId) => {
     const hotelPipeline = [
       {
         $match: {
-          _id: new mongoose54.Types.ObjectId(paymentId)
+          _id: new mongoose56.Types.ObjectId(paymentId)
         }
       },
       // BOOKING
@@ -23692,7 +24901,7 @@ var getPaymentDetail = async (paymentId) => {
     const genericPipeline = [
       {
         $match: {
-          _id: new mongoose54.Types.ObjectId(paymentId)
+          _id: new mongoose56.Types.ObjectId(paymentId)
         }
       },
       // BOOKING
@@ -24551,7 +25760,7 @@ var getRefundRequests = async (query) => {
   }
 };
 var handleRefund = async (paymentId, action) => {
-  const session = await mongoose54.startSession();
+  const session = await mongoose56.startSession();
   session.startTransaction();
   try {
     if (!["approve", "reject"].includes(action)) {
@@ -25657,7 +26866,7 @@ var dashboard_routes_default2 = router37;
 import { Router as Router38 } from "express";
 
 // src/modules/admin/tax/tax.controller.ts
-import mongoose55 from "mongoose";
+import mongoose57 from "mongoose";
 
 // src/modules/admin/tax/tax.service.ts
 var setTax = async (userId, taxPercentage) => {
@@ -25700,7 +26909,7 @@ async function verifyAdminPassword(userId, candidatePassword) {
     isMatch = await user.comparePassword(candidatePassword);
   }
   if (!isMatch) {
-    const db2 = mongoose55.connection.db;
+    const db2 = mongoose57.connection.db;
     if (db2) {
       const account = await db2.collection("account").findOne({
         $or: [
@@ -25831,7 +27040,7 @@ var tax_routes_default = router38;
 import { Router as Router39 } from "express";
 
 // src/modules/admin/account-deactivate/account.service.ts
-import mongoose56 from "mongoose";
+import mongoose58 from "mongoose";
 init_booking_model();
 init_booking_model2();
 init_logger();
@@ -25944,10 +27153,10 @@ var getDeleteRequests = async (query) => {
   }
 };
 var approveDeleteRequest = async (userId) => {
-  const session = await mongoose56.startSession();
+  const session = await mongoose58.startSession();
   try {
     session.startTransaction();
-    if (!mongoose56.Types.ObjectId.isValid(userId)) {
+    if (!mongoose58.Types.ObjectId.isValid(userId)) {
       throw new Error("Invalid user ID format");
     }
     const user = await auth_model_default.findOne({
@@ -26019,7 +27228,7 @@ var approveDeleteRequest = async (userId) => {
 };
 var rejectDeleteRequest = async (userId) => {
   try {
-    if (!mongoose56.Types.ObjectId.isValid(userId)) {
+    if (!mongoose58.Types.ObjectId.isValid(userId)) {
       throw new Error("Invalid user ID format");
     }
     const user = await auth_model_default.findOne({
@@ -26143,7 +27352,7 @@ import { Router as Router40 } from "express";
 
 // src/modules/admin/promotion/promotion.service.ts
 init_logger();
-var SERVICE_MODELS5 = {
+var SERVICE_MODELS6 = {
   hotel: hotel_model_default,
   cab: cab_model_default,
   bike: bike_model_default,
@@ -26203,7 +27412,7 @@ var approvePromotion = async (promotionId, adminUserId, rank, startDate, endDate
     if (startDate) promotion.startDate = new Date(startDate);
     if (endDate) promotion.endDate = new Date(endDate);
     await promotion.save();
-    const ServiceModel = SERVICE_MODELS5[promotion.serviceType];
+    const ServiceModel = SERVICE_MODELS6[promotion.serviceType];
     if (ServiceModel) {
       await ServiceModel.findByIdAndUpdate(promotion.serviceId, { rank });
     }
@@ -26253,7 +27462,7 @@ var assignPropertyPromotion = async ({
         approvedAt: /* @__PURE__ */ new Date()
       });
     }
-    const ServiceModel = SERVICE_MODELS5[serviceType];
+    const ServiceModel = SERVICE_MODELS6[serviceType];
     if (ServiceModel && serviceId) {
       await ServiceModel.findByIdAndUpdate(serviceId, { rank });
     }
@@ -26275,7 +27484,7 @@ var updatePromotionRank = async (promotionId, rank) => {
     promotion.rankAssigned = rank;
     promotion.status = "approved";
     await promotion.save();
-    const ServiceModel = SERVICE_MODELS5[promotion.serviceType];
+    const ServiceModel = SERVICE_MODELS6[promotion.serviceType];
     if (ServiceModel && promotion.serviceId) {
       await ServiceModel.findByIdAndUpdate(promotion.serviceId, { rank });
     }
@@ -26313,7 +27522,7 @@ var removePromotion = async (promotionId) => {
     promotion.status = "rejected";
     promotion.rankAssigned = null;
     await promotion.save();
-    const ServiceModel = SERVICE_MODELS5[oldServiceType];
+    const ServiceModel = SERVICE_MODELS6[oldServiceType];
     if (ServiceModel && oldServiceId) {
       await ServiceModel.findByIdAndUpdate(oldServiceId, { rank: "C" });
     }
@@ -26550,18 +27759,36 @@ router41.post(
   authorize("admin"),
   controller5.rejectAdditionalProperty
 );
+router41.get(
+  "/transfers",
+  betterAuthProtect,
+  authorize("admin"),
+  propertyTransferController.getAdminTransferRequests
+);
+router41.patch(
+  "/transfers/:id/approve",
+  betterAuthProtect,
+  authorize("admin"),
+  propertyTransferController.approveTransferRequest
+);
+router41.patch(
+  "/transfers/:id/reject",
+  betterAuthProtect,
+  authorize("admin"),
+  propertyTransferController.rejectTransferRequest
+);
 var vendorProperty_routes_default = router41;
 
 // src/modules/admin/session/session.routes.ts
 import { Router as Router42 } from "express";
 
 // src/modules/admin/session/session.service.ts
-import mongoose58 from "mongoose";
+import mongoose60 from "mongoose";
 import { UAParser } from "ua-parser-js";
 
 // src/modules/auth/session.model.ts
-import mongoose57, { Schema as Schema30 } from "mongoose";
-var sessionSchema = new Schema30(
+import mongoose59, { Schema as Schema31 } from "mongoose";
+var sessionSchema = new Schema31(
   {
     id: { type: String, required: false },
     expiresAt: { type: Date, required: true, index: true },
@@ -26569,7 +27796,7 @@ var sessionSchema = new Schema30(
     ipAddress: { type: String, required: false },
     userAgent: { type: String, required: false },
     userId: {
-      type: Schema30.Types.Mixed,
+      type: Schema31.Types.Mixed,
       required: true,
       index: true,
       ref: "User"
@@ -26581,7 +27808,7 @@ var sessionSchema = new Schema30(
     // Exactly matches Better Auth collection
   }
 );
-var Session = mongoose57.models.Session || mongoose57.model("Session", sessionSchema);
+var Session = mongoose59.models.Session || mongoose59.model("Session", sessionSchema);
 var session_model_default = Session;
 
 // src/modules/admin/session/session.service.ts
@@ -26626,16 +27853,16 @@ function parseUserAgent(uaString) {
 }
 var SessionService = class {
   getSessionCollection() {
-    if (!mongoose58.connection.db) {
+    if (!mongoose60.connection.db) {
       throw new Error("Database not connected");
     }
-    return mongoose58.connection.db.collection("session");
+    return mongoose60.connection.db.collection("session");
   }
   getUserCollection() {
-    if (!mongoose58.connection.db) {
+    if (!mongoose60.connection.db) {
       throw new Error("Database not connected");
     }
-    return mongoose58.connection.db.collection("user");
+    return mongoose60.connection.db.collection("user");
   }
   /**
    * Get all active sessions across all users & vendors with pagination, search, and device parsing
@@ -26680,7 +27907,7 @@ var SessionService = class {
           { userId: { $in: matchedUserIds } },
           {
             userId: {
-              $in: matchedUserIds.filter((id) => mongoose58.isValidObjectId(id)).map((id) => new mongoose58.Types.ObjectId(id))
+              $in: matchedUserIds.filter((id) => mongoose60.isValidObjectId(id)).map((id) => new mongoose60.Types.ObjectId(id))
             }
           }
         );
@@ -26703,7 +27930,7 @@ var SessionService = class {
     const rawSessions = await session_model_default.find(query).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limit).lean();
     const userIds = [...new Set(rawSessions.map((s) => s.userId?.toString()).filter(Boolean))];
     const mongooseUsers = await auth_model_default.find({
-      _id: { $in: userIds.filter((id) => mongoose58.isValidObjectId(id)) }
+      _id: { $in: userIds.filter((id) => mongoose60.isValidObjectId(id)) }
     }).select("firstName lastName email role avatar phoneNumber");
     const userMap = /* @__PURE__ */ new Map();
     for (const u of mongooseUsers) {
@@ -26723,7 +27950,7 @@ var SessionService = class {
       const betterAuthUsers = await this.getUserCollection().find({
         $or: [
           { id: { $in: missingUserIds } },
-          { _id: { $in: missingUserIds.map((id) => mongoose58.isValidObjectId(id) ? new mongoose58.Types.ObjectId(id) : id) } }
+          { _id: { $in: missingUserIds.map((id) => mongoose60.isValidObjectId(id) ? new mongoose60.Types.ObjectId(id) : id) } }
         ]
       }).toArray();
       for (const bu of betterAuthUsers) {
@@ -26788,8 +28015,8 @@ var SessionService = class {
       expiresAt: { $gt: now }
     };
     const orQuery = [{ userId }];
-    if (mongoose58.isValidObjectId(userId)) {
-      orQuery.push({ userId: new mongoose58.Types.ObjectId(userId) });
+    if (mongoose60.isValidObjectId(userId)) {
+      orQuery.push({ userId: new mongoose60.Types.ObjectId(userId) });
     }
     const sessions = await session_model_default.find({
       $or: orQuery,
@@ -26815,8 +28042,8 @@ var SessionService = class {
    */
   async revokeSession(sessionId) {
     const orClauses = [{ id: sessionId }, { token: sessionId }];
-    if (mongoose58.isValidObjectId(sessionId)) {
-      orClauses.push({ _id: new mongoose58.Types.ObjectId(sessionId) });
+    if (mongoose60.isValidObjectId(sessionId)) {
+      orClauses.push({ _id: new mongoose60.Types.ObjectId(sessionId) });
     }
     const result = await session_model_default.deleteOne({ $or: orClauses });
     return result.deletedCount > 0;
@@ -26826,8 +28053,8 @@ var SessionService = class {
    */
   async revokeOtherSessions(userId, currentToken) {
     const orClauses = [{ userId }];
-    if (mongoose58.isValidObjectId(userId)) {
-      orClauses.push({ userId: new mongoose58.Types.ObjectId(userId) });
+    if (mongoose60.isValidObjectId(userId)) {
+      orClauses.push({ userId: new mongoose60.Types.ObjectId(userId) });
     }
     const query = {
       $or: orClauses
@@ -26843,8 +28070,8 @@ var SessionService = class {
    */
   async revokeAllUserSessions(userId) {
     const orClauses = [{ userId }];
-    if (mongoose58.isValidObjectId(userId)) {
-      orClauses.push({ userId: new mongoose58.Types.ObjectId(userId) });
+    if (mongoose60.isValidObjectId(userId)) {
+      orClauses.push({ userId: new mongoose60.Types.ObjectId(userId) });
     }
     const result = await session_model_default.deleteMany({ $or: orClauses });
     return result.deletedCount;
@@ -27105,6 +28332,7 @@ var session_routes_default = router42;
 import { Router as Router43 } from "express";
 
 // src/modules/popularSections/popularSection.controller.ts
+init_popularSection_service();
 init_logger();
 var PopularSectionController = class {
   /**
@@ -27286,12 +28514,1291 @@ router43.post("/reorder", betterAuthProtect, authorize("admin"), popularSectionC
 router43.post("/reset-defaults", betterAuthProtect, authorize("admin"), popularSectionController.resetDefaults);
 var popularSection_routes_default = router43;
 
-// src/modules/blog/routes/blog.public.routes.ts
+// src/modules/homeDiscovery/homeDiscovery.routes.ts
 import { Router as Router44 } from "express";
 
+// src/modules/homeDiscovery/homeDiscovery.service.ts
+import mongoose63 from "mongoose";
+init_review_model();
+init_tourService_model();
+
+// src/modules/homeDiscovery/homeDestination.model.ts
+import mongoose61, { Schema as Schema32 } from "mongoose";
+var homeDestinationSchema = new Schema32(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    cityQuery: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true
+    },
+    state: {
+      type: String,
+      default: "India",
+      trim: true
+    },
+    tagline: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    imageUrl: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    linkOverride: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    order: {
+      type: Number,
+      default: 0,
+      index: true
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+      index: true
+    }
+  },
+  { timestamps: true }
+);
+homeDestinationSchema.index({ isActive: 1, order: 1 });
+var HomeDestination = mongoose61.models.HomeDestination || mongoose61.model("HomeDestination", homeDestinationSchema);
+var homeDestination_model_default = HomeDestination;
+
+// src/modules/homeDiscovery/homeSection.model.ts
+import mongoose62, { Schema as Schema33 } from "mongoose";
+var pinnedItemSchema = new Schema33(
+  {
+    itemId: {
+      type: Schema33.Types.ObjectId,
+      required: true
+    },
+    itemType: {
+      type: String,
+      enum: ["hotel", "tour"],
+      required: true
+    },
+    order: {
+      type: Number,
+      default: 0
+    }
+  },
+  { _id: false }
+);
+var homeSectionSchema = new Schema33(
+  {
+    key: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      lowercase: true
+    },
+    title: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    subtitle: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    sectionType: {
+      type: String,
+      enum: ["destinations", "curated", "budget_friendly", "new_on_platform", "top_rated"],
+      required: true,
+      index: true
+    },
+    entityScope: {
+      type: String,
+      enum: ["hotel", "tour", "mixed", "destination"],
+      default: "hotel"
+    },
+    items: {
+      type: [pinnedItemSchema],
+      default: []
+    },
+    maxPrice: {
+      type: Number,
+      default: null
+    },
+    daysWindow: {
+      type: Number,
+      default: null
+    },
+    limit: {
+      type: Number,
+      default: 12,
+      min: 1,
+      max: 30
+    },
+    bannerAfter: {
+      type: String,
+      enum: ["A", "B", "C", null],
+      default: null
+    },
+    order: {
+      type: Number,
+      default: 0,
+      index: true
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+      index: true
+    }
+  },
+  { timestamps: true }
+);
+homeSectionSchema.index({ isActive: 1, order: 1 });
+var HomeSection = mongoose62.models.HomeSection || mongoose62.model("HomeSection", homeSectionSchema);
+var homeSection_model_default = HomeSection;
+
+// src/modules/homeDiscovery/homeDiscovery.service.ts
+var optimizeCloudinary4 = (url, transform = "f_auto,q_auto,w_700,c_limit") => {
+  if (!url || typeof url !== "string" || !url.includes("res.cloudinary.com") || !url.includes("/image/upload/") && !url.includes("/upload/")) {
+    return url;
+  }
+  const marker = url.includes("/image/upload/") ? "/image/upload/" : "/upload/";
+  if (url.includes(`${marker}${transform}/`)) return url;
+  return url.replace(marker, `${marker}${transform}/`);
+};
+var formatAmenityName = (amenity) => {
+  const map = {
+    free_wifi: "Free WiFi",
+    wifi: "Free WiFi",
+    free_parking: "Free Parking",
+    parking: "Parking",
+    breakfast: "Breakfast",
+    mountain_view: "Mountain View",
+    room_service: "Room Service",
+    bonfire: "Bonfire",
+    garden: "Garden",
+    restaurant: "Restaurant",
+    terrace: "Terrace",
+    balcony: "Balcony"
+  };
+  return map[amenity.toLowerCase()] || amenity.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+};
+var DEFAULT_HOME_DESTINATIONS = [
+  {
+    name: "Delhi",
+    cityQuery: "delhi",
+    state: "Delhi NCR",
+    tagline: "Heritage stays & urban escapes",
+    imageUrl: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=900&q=80",
+    order: 0
+  },
+  {
+    name: "Goa",
+    cityQuery: "goa",
+    state: "Goa",
+    tagline: "Beachfront resorts & coastal villas",
+    imageUrl: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=900&q=80",
+    order: 1
+  },
+  {
+    name: "Manali",
+    cityQuery: "manali",
+    state: "Himachal Pradesh",
+    tagline: "Snowy peaks & alpine retreats",
+    imageUrl: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80",
+    order: 2
+  },
+  {
+    name: "Shimla",
+    cityQuery: "shimla",
+    state: "Himachal Pradesh",
+    tagline: "Pine ridges & colonial charm",
+    imageUrl: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=80",
+    order: 3
+  },
+  {
+    name: "Rishikesh",
+    cityQuery: "rishikesh",
+    state: "Uttarakhand",
+    tagline: "Riverside stays & adventure hubs",
+    imageUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80",
+    order: 4
+  },
+  {
+    name: "Udaipur",
+    cityQuery: "udaipur",
+    state: "Rajasthan",
+    tagline: "Lakeside havelis & palace views",
+    imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80",
+    order: 5
+  },
+  {
+    name: "Jaipur",
+    cityQuery: "jaipur",
+    state: "Rajasthan",
+    tagline: "Royal forts & boutique stays",
+    imageUrl: "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=900&q=80",
+    order: 6
+  },
+  {
+    name: "Srinagar",
+    cityQuery: "srinagar",
+    state: "Jammu & Kashmir",
+    tagline: "Alpine lakes & mountain calm",
+    imageUrl: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80",
+    order: 7
+  },
+  {
+    name: "Kochi",
+    cityQuery: "kochi",
+    state: "Kerala",
+    tagline: "Serene backwaters & coastal stays",
+    imageUrl: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=900&q=80",
+    order: 8
+  },
+  {
+    name: "Leh",
+    cityQuery: "leh",
+    state: "Ladakh",
+    tagline: "High-altitude passes & adventure",
+    imageUrl: "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=900&q=80",
+    order: 9
+  }
+];
+var DEFAULT_HOME_SECTIONS = [
+  {
+    key: "popular-destinations",
+    title: "Popular Destinations",
+    subtitle: "Explore top cities across India and find verified stays instantly",
+    sectionType: "destinations",
+    entityScope: "destination",
+    limit: 12,
+    maxPrice: null,
+    daysWindow: null,
+    bannerAfter: "A",
+    order: 0
+  },
+  {
+    key: "best-for-trips",
+    title: "Best for Trips",
+    subtitle: "Handpicked hotels and tour operators curated by the Trivllo team",
+    sectionType: "curated",
+    entityScope: "mixed",
+    limit: 12,
+    maxPrice: null,
+    daysWindow: null,
+    bannerAfter: null,
+    order: 1
+  },
+  {
+    key: "budget-friendly",
+    title: "Budget Friendly Stays",
+    subtitle: "Verified stays offering the best lowest nightly rates across India",
+    sectionType: "budget_friendly",
+    entityScope: "hotel",
+    limit: 12,
+    maxPrice: null,
+    daysWindow: null,
+    bannerAfter: "B",
+    order: 2
+  },
+  {
+    key: "new-on-platform",
+    title: "New on Trivllo",
+    subtitle: "Recently joined verified properties now open for booking",
+    sectionType: "new_on_platform",
+    entityScope: "hotel",
+    limit: 12,
+    maxPrice: null,
+    daysWindow: null,
+    bannerAfter: null,
+    order: 3
+  },
+  {
+    key: "unique-stays",
+    title: "Unique Stays & Top-Rated Experiences",
+    subtitle: "Standout boutique properties and highest-rated travel experiences",
+    sectionType: "curated",
+    entityScope: "mixed",
+    limit: 12,
+    maxPrice: null,
+    daysWindow: null,
+    bannerAfter: "C",
+    order: 4
+  }
+];
+function slugifyKey(raw) {
+  return raw.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || `section-${Date.now()}`;
+}
+var HomeDiscoveryService = class {
+  async seedDestinationsIfEmpty() {
+    const count = await homeDestination_model_default.countDocuments();
+    if (count === 0) {
+      await homeDestination_model_default.insertMany(
+        DEFAULT_HOME_DESTINATIONS.map((d) => ({ ...d, isActive: true }))
+      );
+    }
+  }
+  async seedSectionsIfEmpty() {
+    const count = await homeSection_model_default.countDocuments();
+    if (count === 0) {
+      await homeSection_model_default.insertMany(
+        DEFAULT_HOME_SECTIONS.map((s) => ({ ...s, items: [], isActive: true }))
+      );
+    }
+  }
+  async hydrateHotels(hotels, userId, priceMap, badgeLabel) {
+    if (hotels.length === 0) return [];
+    const hotelIds = hotels.map((h) => h._id);
+    const [reviewAgg, favorites] = await Promise.all([
+      review_model_default.aggregate([
+        { $match: { companyType: "hotel", companyId: { $in: hotelIds } } },
+        {
+          $group: {
+            _id: "$companyId",
+            averageRating: { $avg: "$rating" },
+            totalReviews: { $sum: 1 }
+          }
+        }
+      ]),
+      userId ? favorite_model_default.find({
+        user: userId,
+        itemType: "hotel",
+        itemId: { $in: hotelIds }
+      }).select("itemId").lean() : Promise.resolve([])
+    ]);
+    const reviewMap = {};
+    reviewAgg.forEach((r) => {
+      reviewMap[r._id.toString()] = {
+        rating: Number((r.averageRating || 0).toFixed(1)),
+        numReviews: r.totalReviews || 0
+      };
+    });
+    const favSet = new Set(favorites.map((f) => f.itemId.toString()));
+    return hotels.map((h) => {
+      const idStr = h._id.toString();
+      const realRev = reviewMap[idStr];
+      const rating = realRev && realRev.numReviews > 0 ? realRev.rating : typeof h.rating === "number" && h.rating > 0 ? Number(h.rating.toFixed(1)) : 0;
+      const numReviews = realRev && realRev.numReviews > 0 ? realRev.numReviews : typeof h.numReviews === "number" ? h.numReviews : 0;
+      const city = h.address?.city || h.city || "India";
+      const country = h.address?.country || "India";
+      const rawImg = h.images?.[0]?.url;
+      return {
+        id: idStr,
+        _id: idStr,
+        title: h.name,
+        location: `${city}, ${country}`,
+        image: rawImg ? optimizeCloudinary4(rawImg, "f_auto,q_auto,w_600,c_limit") : "/hotels/room1.png",
+        href: `/hotels/${idStr}`,
+        price: priceMap[idStr] > 0 ? priceMap[idStr] : null,
+        rating,
+        numReviews,
+        amenities: Array.isArray(h.amenities) ? h.amenities.slice(0, 3).map(formatAmenityName) : [],
+        isFavorite: favSet.has(idStr),
+        itemType: "hotel",
+        ...badgeLabel ? { badgeLabel } : {}
+      };
+    });
+  }
+  async getHotelPriceMap(hotelIds) {
+    if (hotelIds.length === 0) return {};
+    const priceAgg = await roomType_model_default.aggregate([
+      { $match: { hotelId: { $in: hotelIds }, isActive: true } },
+      {
+        $group: {
+          _id: "$hotelId",
+          minPrice: {
+            $min: {
+              $cond: [
+                { $gt: ["$discountPrice", 0] },
+                "$discountPrice",
+                "$basePrice"
+              ]
+            }
+          }
+        }
+      }
+    ]);
+    const map = {};
+    priceAgg.forEach((p) => {
+      map[p._id.toString()] = p.minPrice;
+    });
+    return map;
+  }
+  async hydrateTours(companies, userId, badgeLabel) {
+    if (companies.length === 0) return [];
+    const companyIds = companies.map((c) => c._id);
+    const [priceAgg, reviewAgg, favorites] = await Promise.all([
+      tourService_model_default.aggregate([
+        { $match: { tour: { $in: companyIds }, isActive: true } },
+        {
+          $group: {
+            _id: "$tour",
+            minPrice: {
+              $min: {
+                $cond: [
+                  { $gt: ["$discountPrice", 0] },
+                  "$discountPrice",
+                  "$basePrice"
+                ]
+              }
+            }
+          }
+        }
+      ]),
+      review_model_default.aggregate([
+        { $match: { companyType: "tour", companyId: { $in: companyIds } } },
+        {
+          $group: {
+            _id: "$companyId",
+            averageRating: { $avg: "$rating" },
+            reviewCount: { $sum: 1 }
+          }
+        }
+      ]),
+      userId ? favorite_model_default.find({
+        user: userId,
+        itemType: "tour",
+        itemId: { $in: companyIds }
+      }).select("itemId").lean() : Promise.resolve([])
+    ]);
+    const priceMap = {};
+    priceAgg.forEach((p) => {
+      priceMap[p._id.toString()] = p.minPrice;
+    });
+    const reviewMap = {};
+    reviewAgg.forEach((r) => {
+      reviewMap[r._id.toString()] = {
+        rating: Number((r.averageRating || 0).toFixed(1)),
+        count: r.reviewCount || 0
+      };
+    });
+    const favSet = new Set(favorites.map((f) => f.itemId.toString()));
+    return companies.map((c) => {
+      const idStr = c._id.toString();
+      const rawImg = c.images?.[0]?.url || (typeof c.images?.[0] === "string" ? c.images[0] : null) || "/tours/tour-image.png";
+      const realRev = reviewMap[idStr];
+      const city = c.location?.city || c.address?.city || "India";
+      return {
+        id: idStr,
+        _id: idStr,
+        title: c.name,
+        location: `${city}, India`,
+        image: optimizeCloudinary4(rawImg, "f_auto,q_auto,w_700,c_limit"),
+        href: `/tours/${idStr}`,
+        price: priceMap[idStr] > 0 ? priceMap[idStr] : null,
+        rating: realRev ? realRev.rating : c.rating?.average ? Number(c.rating.average.toFixed(1)) : 0,
+        numReviews: realRev ? realRev.count : c.rating?.count || 0,
+        amenities: Array.isArray(c.features) ? c.features.slice(0, 3).map(formatAmenityName) : ["Guided Tour"],
+        isFavorite: favSet.has(idStr),
+        itemType: "tour",
+        badgeLabel: badgeLabel || "Tour"
+      };
+    });
+  }
+  async resolveSectionItems(section, userId) {
+    const limit = Math.min(30, Math.max(1, Number(section.limit) || 12));
+    if (section.sectionType === "destinations") {
+      await this.seedDestinationsIfEmpty();
+      const destinations = await homeDestination_model_default.find({ isActive: true }).sort({ order: 1, createdAt: 1 }).limit(limit).lean();
+      return destinations.map((d) => {
+        const query = (d.cityQuery || d.name || "").trim().toLowerCase();
+        const href = d.linkOverride && d.linkOverride.trim() ? d.linkOverride.trim() : `/hotels/find?city=${encodeURIComponent(query)}`;
+        return {
+          id: d._id.toString(),
+          _id: d._id.toString(),
+          title: d.name,
+          location: d.state || "India",
+          subtitle: d.tagline || `Explore verified stays in ${d.name}`,
+          image: d.imageUrl,
+          href,
+          price: null,
+          itemType: "destination"
+        };
+      });
+    }
+    if (section.sectionType === "budget_friendly") {
+      const activeRoomMatch = { isActive: true };
+      const pricePipeline = [
+        { $match: activeRoomMatch },
+        {
+          $group: {
+            _id: "$hotelId",
+            minPrice: {
+              $min: {
+                $cond: [
+                  { $gt: ["$discountPrice", 0] },
+                  "$discountPrice",
+                  "$basePrice"
+                ]
+              }
+            }
+          }
+        },
+        { $match: { minPrice: { $gt: 0 } } }
+      ];
+      if (typeof section.maxPrice === "number" && section.maxPrice > 0) {
+        pricePipeline.push({
+          $match: { minPrice: { $lte: section.maxPrice } }
+        });
+      }
+      pricePipeline.push(
+        {
+          $lookup: {
+            from: hotel_model_default.collection.name,
+            localField: "_id",
+            foreignField: "_id",
+            as: "hotel"
+          }
+        },
+        { $unwind: "$hotel" },
+        {
+          $match: {
+            "hotel.isActive": true,
+            "hotel.verificationStatus": "verified"
+          }
+        },
+        { $sort: { minPrice: 1, "hotel.rating": -1 } },
+        { $limit: limit }
+      );
+      const agg = await roomType_model_default.aggregate(pricePipeline);
+      const priceMap = {};
+      const hotels = agg.map((row) => {
+        priceMap[row.hotel._id.toString()] = row.minPrice;
+        return row.hotel;
+      });
+      return this.hydrateHotels(hotels, userId, priceMap, "Budget Pick");
+    }
+    if (section.sectionType === "new_on_platform") {
+      const hotelsWithRooms = await roomType_model_default.distinct("hotelId", {
+        isActive: true
+      });
+      if (hotelsWithRooms.length === 0) return [];
+      const filter = {
+        _id: { $in: hotelsWithRooms },
+        isActive: true,
+        verificationStatus: "verified"
+      };
+      if (typeof section.daysWindow === "number" && section.daysWindow > 0) {
+        const cutoff = new Date(
+          Date.now() - section.daysWindow * 24 * 60 * 60 * 1e3
+        );
+        filter.createdAt = { $gte: cutoff };
+      }
+      const hotels = await hotel_model_default.find(filter).select("name city address images rating numReviews amenities createdAt").sort({ createdAt: -1 }).limit(limit).lean();
+      const priceMap = await this.getHotelPriceMap(hotels.map((h) => h._id));
+      return this.hydrateHotels(hotels, userId, priceMap, "New");
+    }
+    const pinned = Array.isArray(section.items) ? [...section.items].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) : [];
+    const result = [];
+    const seenKeys = /* @__PURE__ */ new Set();
+    if (pinned.length > 0) {
+      const hotelIds = pinned.filter((p) => p.itemType === "hotel").map((p) => p.itemId);
+      const tourIds = pinned.filter((p) => p.itemType === "tour").map((p) => p.itemId);
+      const [hotels, tours] = await Promise.all([
+        hotelIds.length > 0 ? hotel_model_default.find({
+          _id: { $in: hotelIds },
+          isActive: true,
+          verificationStatus: "verified"
+        }).select("name city address images rating numReviews amenities").lean() : Promise.resolve([]),
+        tourIds.length > 0 ? tour_model_default.find({
+          _id: { $in: tourIds },
+          isActive: true,
+          verificationStatus: "verified"
+        }).select({ name: 1, location: 1, address: 1, features: 1, rating: 1, images: { $slice: 1 } }).lean() : Promise.resolve([])
+      ]);
+      const priceMap = await this.getHotelPriceMap(hotels.map((h) => h._id));
+      const [hydratedHotels, hydratedTours] = await Promise.all([
+        this.hydrateHotels(hotels, userId, priceMap),
+        this.hydrateTours(tours, userId)
+      ]);
+      const hotelCardMap = new Map(hydratedHotels.map((c) => [c.id, c]));
+      const tourCardMap = new Map(hydratedTours.map((c) => [c.id, c]));
+      for (const p of pinned) {
+        const key2 = `${p.itemType}:${p.itemId.toString()}`;
+        const card = p.itemType === "hotel" ? hotelCardMap.get(p.itemId.toString()) : tourCardMap.get(p.itemId.toString());
+        if (card && !seenKeys.has(key2)) {
+          seenKeys.add(key2);
+          result.push(card);
+        }
+      }
+    }
+    if (result.length < limit && section.sectionType === "top_rated") {
+      const remaining = limit - result.length;
+      const scope = section.entityScope || "mixed";
+      if (scope === "hotel" || scope === "mixed") {
+        const hotelsWithRooms = await roomType_model_default.distinct("hotelId", {
+          isActive: true
+        });
+        const hotelExclude = Array.from(seenKeys).filter((k) => k.startsWith("hotel:")).map((k) => new mongoose63.Types.ObjectId(k.split(":")[1]));
+        const fallbackHotels = await hotel_model_default.find({
+          _id: { $in: hotelsWithRooms, $nin: hotelExclude },
+          isActive: true,
+          verificationStatus: "verified"
+        }).select("name city address images rating numReviews amenities isFeatured").sort({ rating: -1, numReviews: -1, isFeatured: -1 }).limit(scope === "mixed" ? Math.ceil(remaining * 0.75) : remaining).lean();
+        const priceMap = await this.getHotelPriceMap(
+          fallbackHotels.map((h) => h._id)
+        );
+        const hCards = await this.hydrateHotels(
+          fallbackHotels,
+          userId,
+          priceMap,
+          "Top Rated"
+        );
+        hCards.forEach((c) => {
+          seenKeys.add(`hotel:${c.id}`);
+          result.push(c);
+        });
+      }
+      if (result.length < limit && (scope === "tour" || scope === "mixed")) {
+        const companiesWithTours = await tourService_model_default.distinct("tour", {
+          isActive: true
+        });
+        const tourExclude = Array.from(seenKeys).filter((k) => k.startsWith("tour:")).map((k) => new mongoose63.Types.ObjectId(k.split(":")[1]));
+        const fallbackTours = await tour_model_default.find({
+          _id: { $in: companiesWithTours, $nin: tourExclude },
+          isActive: true,
+          verificationStatus: "verified"
+        }).select({ name: 1, location: 1, address: 1, features: 1, rating: 1, images: { $slice: 1 } }).sort({ isFeatured: -1, "rating.average": -1, createdAt: -1 }).limit(limit - result.length).lean();
+        const tCards = await this.hydrateTours(fallbackTours, userId, "Experience");
+        tCards.forEach((c) => {
+          seenKeys.add(`tour:${c.id}`);
+          result.push(c);
+        });
+      }
+    }
+    return result.slice(0, limit);
+  }
+  /**
+   * Paginated public discovery feed for `/`
+   */
+  async getPaginatedFeed({
+    page = 1,
+    limit = 2,
+    userId = null
+  }) {
+    await this.seedSectionsIfEmpty();
+    const pageNum = Math.max(1, Number(page) || 1);
+    const limitNum = Math.min(10, Math.max(1, Number(limit) || 2));
+    const skip = (pageNum - 1) * limitNum;
+    const totalSections = await homeSection_model_default.countDocuments({ isActive: true });
+    const activeSlice = await homeSection_model_default.find({ isActive: true }).sort({ order: 1, createdAt: 1 }).skip(skip).limit(limitNum).lean();
+    const resolved = await Promise.all(
+      activeSlice.map(async (section) => {
+        const items = await this.resolveSectionItems(section, userId);
+        return {
+          section: {
+            _id: section._id.toString(),
+            key: section.key,
+            title: section.title,
+            subtitle: section.subtitle || "",
+            sectionType: section.sectionType,
+            entityScope: section.entityScope,
+            limit: section.limit,
+            maxPrice: section.maxPrice ?? null,
+            daysWindow: section.daysWindow ?? null,
+            bannerAfter: section.bannerAfter ?? null,
+            order: section.order
+          },
+          items
+        };
+      })
+    );
+    const hasMore = skip + activeSlice.length < totalSections;
+    return {
+      sections: resolved.filter((s) => s.items.length > 0),
+      page: pageNum,
+      limit: limitNum,
+      totalSections,
+      hasMore,
+      nextPage: hasMore ? pageNum + 1 : null
+    };
+  }
+  // ── Public / Admin Destinations CRUD ─────────────────────────────────────
+  async getActiveDestinations() {
+    await this.seedDestinationsIfEmpty();
+    return homeDestination_model_default.find({ isActive: true }).sort({ order: 1, createdAt: 1 }).lean();
+  }
+  async getAllDestinationsAdmin() {
+    await this.seedDestinationsIfEmpty();
+    return homeDestination_model_default.find().sort({ order: 1, createdAt: 1 }).lean();
+  }
+  async createDestination(data) {
+    const last = await homeDestination_model_default.findOne().sort({ order: -1 }).select("order").lean();
+    const order = typeof data.order === "number" ? data.order : last && typeof last.order === "number" ? last.order + 1 : 0;
+    return homeDestination_model_default.create({
+      name: (data.name || "").trim(),
+      cityQuery: (data.cityQuery || data.name || "").trim().toLowerCase(),
+      state: (data.state || "India").trim(),
+      tagline: (data.tagline || "").trim(),
+      imageUrl: (data.imageUrl || "").trim(),
+      linkOverride: (data.linkOverride || "").trim(),
+      order,
+      isActive: data.isActive !== void 0 ? Boolean(data.isActive) : true
+    });
+  }
+  async updateDestination(id, data) {
+    const update = {};
+    if (data.name !== void 0) update.name = data.name.trim();
+    if (data.cityQuery !== void 0)
+      update.cityQuery = data.cityQuery.trim().toLowerCase();
+    if (data.state !== void 0) update.state = data.state.trim();
+    if (data.tagline !== void 0) update.tagline = data.tagline.trim();
+    if (data.imageUrl !== void 0) update.imageUrl = data.imageUrl.trim();
+    if (data.linkOverride !== void 0)
+      update.linkOverride = data.linkOverride.trim();
+    if (data.order !== void 0) update.order = Number(data.order);
+    if (data.isActive !== void 0) update.isActive = Boolean(data.isActive);
+    const updated = await homeDestination_model_default.findByIdAndUpdate(id, update, {
+      new: true
+    });
+    if (!updated) throw new Error("Destination card not found");
+    return updated;
+  }
+  async toggleDestinationActive(id) {
+    const doc = await homeDestination_model_default.findById(id);
+    if (!doc) throw new Error("Destination card not found");
+    doc.isActive = !doc.isActive;
+    return doc.save();
+  }
+  async deleteDestination(id) {
+    const deleted = await homeDestination_model_default.findByIdAndDelete(id);
+    if (!deleted) throw new Error("Destination card not found");
+    return deleted;
+  }
+  async reorderDestinations(items) {
+    const ops = items.map((item) => ({
+      updateOne: {
+        filter: { _id: item.id },
+        update: { $set: { order: Number(item.order) } }
+      }
+    }));
+    if (ops.length > 0) await homeDestination_model_default.bulkWrite(ops);
+    return true;
+  }
+  async resetDefaultDestinations() {
+    await homeDestination_model_default.deleteMany({});
+    return homeDestination_model_default.insertMany(
+      DEFAULT_HOME_DESTINATIONS.map((d) => ({ ...d, isActive: true }))
+    );
+  }
+  // ── Admin Home Sections CRUD ─────────────────────────────────────────────
+  async getAllSectionsAdmin() {
+    await this.seedSectionsIfEmpty();
+    const sections = await homeSection_model_default.find().sort({ order: 1, createdAt: 1 }).lean();
+    const hotelIds = /* @__PURE__ */ new Set();
+    const tourIds = /* @__PURE__ */ new Set();
+    for (const s of sections) {
+      for (const p of s.items || []) {
+        if (p.itemType === "hotel") hotelIds.add(p.itemId.toString());
+        else tourIds.add(p.itemId.toString());
+      }
+    }
+    const [hotels, tours] = await Promise.all([
+      hotelIds.size > 0 ? hotel_model_default.find({ _id: { $in: Array.from(hotelIds) } }).select("name city address images").lean() : Promise.resolve([]),
+      tourIds.size > 0 ? tour_model_default.find({ _id: { $in: Array.from(tourIds) } }).select({ name: 1, location: 1, address: 1, images: { $slice: 1 } }).lean() : Promise.resolve([])
+    ]);
+    const hMap = new Map(
+      hotels.map((h) => [
+        h._id.toString(),
+        {
+          itemId: h._id.toString(),
+          itemType: "hotel",
+          name: h.name,
+          city: h.address?.city || h.city || "India",
+          image: h.images?.[0]?.url || "/hotels/room1.png"
+        }
+      ])
+    );
+    const tMap = new Map(
+      tours.map((t) => [
+        t._id.toString(),
+        {
+          itemId: t._id.toString(),
+          itemType: "tour",
+          name: t.name,
+          city: t.location?.city || t.address?.city || "India",
+          image: t.images?.[0]?.url || "/tours/tour-image.png"
+        }
+      ])
+    );
+    return sections.map((s) => ({
+      ...s,
+      populatedItems: (s.items || []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((p) => {
+        const info = p.itemType === "hotel" ? hMap.get(p.itemId.toString()) : tMap.get(p.itemId.toString());
+        return info ? { ...info, order: p.order } : null;
+      }).filter(Boolean)
+    }));
+  }
+  async createSection(data) {
+    const last = await homeSection_model_default.findOne().sort({ order: -1 }).select("order").lean();
+    const order = typeof data.order === "number" ? data.order : last && typeof last.order === "number" ? last.order + 1 : 0;
+    let key2 = slugifyKey(data.key || data.title || "");
+    const existing = await homeSection_model_default.findOne({ key: key2 }).select("_id").lean();
+    if (existing) key2 = `${key2}-${Date.now().toString().slice(-4)}`;
+    const normalizedItems = Array.isArray(data.items) ? data.items.filter((p) => p && p.itemId && (p.itemType === "hotel" || p.itemType === "tour")).map((p, idx) => ({
+      itemId: new mongoose63.Types.ObjectId(p.itemId),
+      itemType: p.itemType,
+      order: typeof p.order === "number" ? p.order : idx
+    })) : [];
+    return homeSection_model_default.create({
+      key: key2,
+      title: (data.title || "").trim(),
+      subtitle: (data.subtitle || "").trim(),
+      sectionType: data.sectionType || "curated",
+      entityScope: data.entityScope || "mixed",
+      items: normalizedItems,
+      maxPrice: typeof data.maxPrice === "number" && data.maxPrice > 0 ? data.maxPrice : null,
+      daysWindow: typeof data.daysWindow === "number" && data.daysWindow > 0 ? data.daysWindow : null,
+      limit: Math.min(30, Math.max(1, Number(data.limit) || 12)),
+      bannerAfter: data.bannerAfter && ["A", "B", "C"].includes(data.bannerAfter) ? data.bannerAfter : null,
+      order,
+      isActive: data.isActive !== void 0 ? Boolean(data.isActive) : true
+    });
+  }
+  async updateSection(id, data) {
+    const update = {};
+    if (data.title !== void 0) update.title = data.title.trim();
+    if (data.subtitle !== void 0) update.subtitle = data.subtitle.trim();
+    if (data.sectionType !== void 0) update.sectionType = data.sectionType;
+    if (data.entityScope !== void 0) update.entityScope = data.entityScope;
+    if (data.limit !== void 0)
+      update.limit = Math.min(30, Math.max(1, Number(data.limit) || 12));
+    if (data.maxPrice !== void 0)
+      update.maxPrice = data.maxPrice === null || Number(data.maxPrice) <= 0 ? null : Number(data.maxPrice);
+    if (data.daysWindow !== void 0)
+      update.daysWindow = data.daysWindow === null || Number(data.daysWindow) <= 0 ? null : Number(data.daysWindow);
+    if (data.bannerAfter !== void 0)
+      update.bannerAfter = data.bannerAfter && ["A", "B", "C"].includes(data.bannerAfter) ? data.bannerAfter : null;
+    if (data.order !== void 0) update.order = Number(data.order);
+    if (data.isActive !== void 0) update.isActive = Boolean(data.isActive);
+    if (Array.isArray(data.items)) {
+      update.items = data.items.filter((p) => p && p.itemId && (p.itemType === "hotel" || p.itemType === "tour")).map((p, idx) => ({
+        itemId: new mongoose63.Types.ObjectId(p.itemId),
+        itemType: p.itemType,
+        order: typeof p.order === "number" ? p.order : idx
+      }));
+    }
+    const updated = await homeSection_model_default.findByIdAndUpdate(id, update, {
+      new: true
+    });
+    if (!updated) throw new Error("Home section not found");
+    return updated;
+  }
+  async toggleSectionActive(id) {
+    const doc = await homeSection_model_default.findById(id);
+    if (!doc) throw new Error("Home section not found");
+    doc.isActive = !doc.isActive;
+    return doc.save();
+  }
+  async deleteSection(id) {
+    const deleted = await homeSection_model_default.findByIdAndDelete(id);
+    if (!deleted) throw new Error("Home section not found");
+    return deleted;
+  }
+  async reorderSections(items) {
+    const ops = items.map((item) => ({
+      updateOne: {
+        filter: { _id: item.id },
+        update: { $set: { order: Number(item.order) } }
+      }
+    }));
+    if (ops.length > 0) await homeSection_model_default.bulkWrite(ops);
+    return true;
+  }
+  async resetDefaultSections() {
+    await homeSection_model_default.deleteMany({});
+    return homeSection_model_default.insertMany(
+      DEFAULT_HOME_SECTIONS.map((s) => ({ ...s, items: [], isActive: true }))
+    );
+  }
+  // ── Admin catalog search for curated pickers (paginated) ─────────────────
+  async searchCatalogItems({
+    q = "",
+    type = "all",
+    page = 1,
+    limit = 10
+  }) {
+    const pageNum = Math.max(1, Number(page) || 1);
+    const limitNum = Math.min(40, Math.max(1, Number(limit) || 10));
+    const skip = (pageNum - 1) * limitNum;
+    const trimmed = q.trim();
+    const regex = trimmed ? { $regex: trimmed, $options: "i" } : null;
+    const hotelFilter = {
+      isActive: true,
+      verificationStatus: "verified"
+    };
+    if (regex) {
+      hotelFilter.$or = [
+        { name: regex },
+        { city: regex },
+        { "address.city": regex }
+      ];
+    }
+    const tourFilter = {
+      isActive: true,
+      verificationStatus: "verified"
+    };
+    if (regex) {
+      tourFilter.$or = [
+        { name: regex },
+        { "location.city": regex },
+        { "address.city": regex }
+      ];
+    }
+    const includeHotels = type === "all" || type === "hotel";
+    const includeTours = type === "all" || type === "tour";
+    const [hotelTotal, tourTotal] = await Promise.all([
+      includeHotels ? hotel_model_default.countDocuments(hotelFilter) : Promise.resolve(0),
+      includeTours ? tour_model_default.countDocuments(tourFilter) : Promise.resolve(0)
+    ]);
+    const total = hotelTotal + tourTotal;
+    const hotelSkip = includeHotels ? Math.min(skip, hotelTotal) : 0;
+    const hotelTake = includeHotels ? Math.max(0, Math.min(limitNum, hotelTotal - skip)) : 0;
+    const tourSkip = includeTours ? Math.max(0, skip - hotelTotal) : 0;
+    const tourTake = includeTours ? Math.max(0, limitNum - hotelTake) : 0;
+    const [hotels, tours] = await Promise.all([
+      hotelTake > 0 ? hotel_model_default.find(hotelFilter).select("name city address images rating").sort({ rating: -1, createdAt: -1, _id: 1 }).skip(hotelSkip).limit(hotelTake).lean() : Promise.resolve([]),
+      tourTake > 0 ? tour_model_default.find(tourFilter).select({
+        name: 1,
+        location: 1,
+        address: 1,
+        rating: 1,
+        images: { $slice: 1 }
+      }).sort({ "rating.average": -1, createdAt: -1, _id: 1 }).skip(tourSkip).limit(tourTake).lean() : Promise.resolve([])
+    ]);
+    const items = [];
+    hotels.forEach((h) => {
+      items.push({
+        itemId: h._id.toString(),
+        itemType: "hotel",
+        name: h.name,
+        city: h.address?.city || h.city || "India",
+        image: h.images?.[0]?.url || "/hotels/room1.png",
+        rating: Number(h.rating || 0)
+      });
+    });
+    tours.forEach((t) => {
+      items.push({
+        itemId: t._id.toString(),
+        itemType: "tour",
+        name: t.name,
+        city: t.location?.city || t.address?.city || "India",
+        image: t.images?.[0]?.url || "/tours/tour-image.png",
+        rating: Number(t.rating?.average || 0)
+      });
+    });
+    const totalPages = Math.max(1, Math.ceil(total / limitNum));
+    const hasMore = skip + items.length < total;
+    return {
+      items,
+      total,
+      page: pageNum,
+      limit: limitNum,
+      totalPages,
+      hasMore,
+      nextPage: hasMore ? pageNum + 1 : null
+    };
+  }
+};
+var homeDiscoveryService = new HomeDiscoveryService();
+var homeDiscovery_service_default = homeDiscoveryService;
+
+// src/modules/homeDiscovery/homeDiscovery.controller.ts
+init_logger();
+var HomeDiscoveryController = class {
+  // Public paginated feed for /
+  async getFeed(req, res, next) {
+    try {
+      const userId = req.user?._id || null;
+      const page = Number(req.query.page) || 1;
+      const limit = Number(req.query.limit) || 2;
+      const result = await homeDiscovery_service_default.getPaginatedFeed({
+        page,
+        limit,
+        userId
+      });
+      res.status(200).json({ success: true, ...result });
+    } catch (error) {
+      logger_default.error("Controller Error: homeDiscovery.getFeed", error);
+      next(error);
+    }
+  }
+  // Public active destination cards
+  async getActiveDestinations(_req, res, next) {
+    try {
+      const data = await homeDiscovery_service_default.getActiveDestinations();
+      res.status(200).json({ success: true, count: data.length, data });
+    } catch (error) {
+      logger_default.error("Controller Error: homeDiscovery.getActiveDestinations", error);
+      next(error);
+    }
+  }
+  // Admin: Destinations CRUD
+  async getAllDestinationsAdmin(_req, res, next) {
+    try {
+      const data = await homeDiscovery_service_default.getAllDestinationsAdmin();
+      res.status(200).json({ success: true, count: data.length, data });
+    } catch (error) {
+      logger_default.error("Controller Error: getAllDestinationsAdmin", error);
+      next(error);
+    }
+  }
+  async createDestination(req, res, next) {
+    try {
+      const { name, cityQuery, imageUrl } = req.body;
+      if (!name || !cityQuery || !imageUrl) {
+        res.status(400).json({
+          success: false,
+          message: "name, cityQuery, and imageUrl are required"
+        });
+        return;
+      }
+      const data = await homeDiscovery_service_default.createDestination(req.body);
+      res.status(201).json({
+        success: true,
+        message: "Destination card created",
+        data
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: createDestination", error);
+      next(error);
+    }
+  }
+  async updateDestination(req, res, next) {
+    try {
+      const data = await homeDiscovery_service_default.updateDestination(
+        req.params.id,
+        req.body
+      );
+      res.status(200).json({
+        success: true,
+        message: "Destination card updated",
+        data
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: updateDestination", error);
+      next(error);
+    }
+  }
+  async toggleDestinationActive(req, res, next) {
+    try {
+      const data = await homeDiscovery_service_default.toggleDestinationActive(
+        req.params.id
+      );
+      res.status(200).json({
+        success: true,
+        message: `Destination ${data.isActive ? "activated" : "deactivated"}`,
+        data
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: toggleDestinationActive", error);
+      next(error);
+    }
+  }
+  async deleteDestination(req, res, next) {
+    try {
+      await homeDiscovery_service_default.deleteDestination(req.params.id);
+      res.status(200).json({
+        success: true,
+        message: "Destination card deleted"
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: deleteDestination", error);
+      next(error);
+    }
+  }
+  async reorderDestinations(req, res, next) {
+    try {
+      const { items } = req.body;
+      if (!Array.isArray(items)) {
+        res.status(400).json({ success: false, message: "items array required" });
+        return;
+      }
+      await homeDiscovery_service_default.reorderDestinations(items);
+      res.status(200).json({ success: true, message: "Destinations reordered" });
+    } catch (error) {
+      logger_default.error("Controller Error: reorderDestinations", error);
+      next(error);
+    }
+  }
+  async resetDestinations(_req, res, next) {
+    try {
+      const data = await homeDiscovery_service_default.resetDefaultDestinations();
+      res.status(200).json({
+        success: true,
+        message: "Default destination cards restored",
+        data
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: resetDestinations", error);
+      next(error);
+    }
+  }
+  // Admin: Home Sections CRUD
+  async getAllSectionsAdmin(_req, res, next) {
+    try {
+      const data = await homeDiscovery_service_default.getAllSectionsAdmin();
+      res.status(200).json({ success: true, count: data.length, data });
+    } catch (error) {
+      logger_default.error("Controller Error: getAllSectionsAdmin", error);
+      next(error);
+    }
+  }
+  async createSection(req, res, next) {
+    try {
+      const { title, sectionType } = req.body;
+      if (!title || !sectionType) {
+        res.status(400).json({
+          success: false,
+          message: "title and sectionType are required"
+        });
+        return;
+      }
+      const data = await homeDiscovery_service_default.createSection(req.body);
+      res.status(201).json({
+        success: true,
+        message: "Home section created",
+        data
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: homeDiscovery.createSection", error);
+      next(error);
+    }
+  }
+  async updateSection(req, res, next) {
+    try {
+      const data = await homeDiscovery_service_default.updateSection(
+        req.params.id,
+        req.body
+      );
+      res.status(200).json({
+        success: true,
+        message: "Home section updated",
+        data
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: homeDiscovery.updateSection", error);
+      next(error);
+    }
+  }
+  async toggleSectionActive(req, res, next) {
+    try {
+      const data = await homeDiscovery_service_default.toggleSectionActive(
+        req.params.id
+      );
+      res.status(200).json({
+        success: true,
+        message: `Home section ${data.isActive ? "activated" : "deactivated"}`,
+        data
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: homeDiscovery.toggleSectionActive", error);
+      next(error);
+    }
+  }
+  async deleteSection(req, res, next) {
+    try {
+      await homeDiscovery_service_default.deleteSection(req.params.id);
+      res.status(200).json({
+        success: true,
+        message: "Home section deleted"
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: homeDiscovery.deleteSection", error);
+      next(error);
+    }
+  }
+  async reorderSections(req, res, next) {
+    try {
+      const { items } = req.body;
+      if (!Array.isArray(items)) {
+        res.status(400).json({ success: false, message: "items array required" });
+        return;
+      }
+      await homeDiscovery_service_default.reorderSections(items);
+      res.status(200).json({ success: true, message: "Home sections reordered" });
+    } catch (error) {
+      logger_default.error("Controller Error: homeDiscovery.reorderSections", error);
+      next(error);
+    }
+  }
+  async resetSections(_req, res, next) {
+    try {
+      const data = await homeDiscovery_service_default.resetDefaultSections();
+      res.status(200).json({
+        success: true,
+        message: "Default home sections restored",
+        data
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: homeDiscovery.resetSections", error);
+      next(error);
+    }
+  }
+  // Admin: Search verified hotels & tour companies for curated item picking (paginated)
+  async searchCatalog(req, res, next) {
+    try {
+      const q = req.query.q || "";
+      const type = req.query.type || "all";
+      const page = Number(req.query.page) || 1;
+      const limit = Number(req.query.limit) || 10;
+      const result = await homeDiscovery_service_default.searchCatalogItems({
+        q,
+        type,
+        page,
+        limit
+      });
+      res.status(200).json({
+        success: true,
+        count: result.items.length,
+        data: result.items,
+        ...result
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: homeDiscovery.searchCatalog", error);
+      next(error);
+    }
+  }
+};
+var homeDiscoveryController = new HomeDiscoveryController();
+var homeDiscovery_controller_default = homeDiscoveryController;
+
+// src/modules/homeDiscovery/homeDiscovery.routes.ts
+var homeDiscoveryPublicRouter = Router44();
+homeDiscoveryPublicRouter.get("/feed", betterAuthOptionalProtect, homeDiscovery_controller_default.getFeed);
+homeDiscoveryPublicRouter.get("/destinations", homeDiscovery_controller_default.getActiveDestinations);
+var homeDiscoveryAdminRouter = Router44();
+homeDiscoveryAdminRouter.use(betterAuthProtect, authorize("admin"));
+homeDiscoveryAdminRouter.get("/catalog", homeDiscovery_controller_default.searchCatalog);
+homeDiscoveryAdminRouter.get("/destinations", homeDiscovery_controller_default.getAllDestinationsAdmin);
+homeDiscoveryAdminRouter.post("/destinations", homeDiscovery_controller_default.createDestination);
+homeDiscoveryAdminRouter.post("/destinations/reorder", homeDiscovery_controller_default.reorderDestinations);
+homeDiscoveryAdminRouter.post("/destinations/reset-defaults", homeDiscovery_controller_default.resetDestinations);
+homeDiscoveryAdminRouter.put("/destinations/:id", homeDiscovery_controller_default.updateDestination);
+homeDiscoveryAdminRouter.patch("/destinations/:id/toggle-active", homeDiscovery_controller_default.toggleDestinationActive);
+homeDiscoveryAdminRouter.delete("/destinations/:id", homeDiscovery_controller_default.deleteDestination);
+homeDiscoveryAdminRouter.get("/sections", homeDiscovery_controller_default.getAllSectionsAdmin);
+homeDiscoveryAdminRouter.post("/sections", homeDiscovery_controller_default.createSection);
+homeDiscoveryAdminRouter.post("/sections/reorder", homeDiscovery_controller_default.reorderSections);
+homeDiscoveryAdminRouter.post("/sections/reset-defaults", homeDiscovery_controller_default.resetSections);
+homeDiscoveryAdminRouter.put("/sections/:id", homeDiscovery_controller_default.updateSection);
+homeDiscoveryAdminRouter.patch("/sections/:id/toggle-active", homeDiscovery_controller_default.toggleSectionActive);
+homeDiscoveryAdminRouter.delete("/sections/:id", homeDiscovery_controller_default.deleteSection);
+
+// src/modules/blog/routes/blog.public.routes.ts
+import { Router as Router45 } from "express";
+
 // src/modules/blog/models/post.model.ts
-import mongoose59, { Schema as Schema31 } from "mongoose";
-var blogSEOSchema = new Schema31(
+import mongoose64, { Schema as Schema34 } from "mongoose";
+var blogSEOSchema = new Schema34(
   {
     metaTitle: { type: String, trim: true, maxlength: 100 },
     metaDescription: { type: String, trim: true, maxlength: 250 },
@@ -27305,7 +29812,7 @@ var blogSEOSchema = new Schema31(
   },
   { _id: false }
 );
-var blogPostSchema = new Schema31(
+var blogPostSchema = new Schema34(
   {
     title: {
       type: String,
@@ -27340,7 +29847,7 @@ var blogPostSchema = new Schema31(
       maxlength: 200
     },
     authorId: {
-      type: Schema31.Types.ObjectId,
+      type: Schema34.Types.ObjectId,
       ref: "User",
       required: [true, "Author reference is required"],
       index: true
@@ -27377,13 +29884,13 @@ var blogPostSchema = new Schema31(
     },
     categories: [
       {
-        type: Schema31.Types.ObjectId,
+        type: Schema34.Types.ObjectId,
         ref: "BlogCategory"
       }
     ],
     tags: [
       {
-        type: Schema31.Types.ObjectId,
+        type: Schema34.Types.ObjectId,
         ref: "BlogTag"
       }
     ],
@@ -27422,12 +29929,12 @@ blogPostSchema.index({ authorId: 1, status: 1 });
 blogPostSchema.index({ categories: 1, status: 1 });
 blogPostSchema.index({ tags: 1, status: 1 });
 blogPostSchema.index({ title: "text", excerpt: "text", content: "text" });
-var BlogPost = mongoose59.models.BlogPost || mongoose59.model("BlogPost", blogPostSchema);
+var BlogPost = mongoose64.models.BlogPost || mongoose64.model("BlogPost", blogPostSchema);
 var post_model_default = BlogPost;
 
 // src/modules/blog/models/category.model.ts
-import mongoose60, { Schema as Schema32 } from "mongoose";
-var blogCategorySchema = new Schema32(
+import mongoose65, { Schema as Schema35 } from "mongoose";
+var blogCategorySchema = new Schema35(
   {
     name: {
       type: String,
@@ -27449,7 +29956,7 @@ var blogCategorySchema = new Schema32(
       maxlength: 500
     },
     parentId: {
-      type: Schema32.Types.ObjectId,
+      type: Schema35.Types.ObjectId,
       ref: "BlogCategory",
       default: null
     },
@@ -27464,12 +29971,12 @@ var blogCategorySchema = new Schema32(
   }
 );
 blogCategorySchema.index({ parentId: 1 });
-var BlogCategory = mongoose60.models.BlogCategory || mongoose60.model("BlogCategory", blogCategorySchema);
+var BlogCategory = mongoose65.models.BlogCategory || mongoose65.model("BlogCategory", blogCategorySchema);
 var category_model_default = BlogCategory;
 
 // src/modules/blog/models/tag.model.ts
-import mongoose61, { Schema as Schema33 } from "mongoose";
-var blogTagSchema = new Schema33(
+import mongoose66, { Schema as Schema36 } from "mongoose";
+var blogTagSchema = new Schema36(
   {
     name: {
       type: String,
@@ -27490,21 +29997,21 @@ var blogTagSchema = new Schema33(
     timestamps: true
   }
 );
-var BlogTag = mongoose61.models.BlogTag || mongoose61.model("BlogTag", blogTagSchema);
+var BlogTag = mongoose66.models.BlogTag || mongoose66.model("BlogTag", blogTagSchema);
 var tag_model_default = BlogTag;
 
 // src/modules/blog/models/revision.model.ts
-import mongoose62, { Schema as Schema34 } from "mongoose";
-var blogRevisionSchema = new Schema34(
+import mongoose67, { Schema as Schema37 } from "mongoose";
+var blogRevisionSchema = new Schema37(
   {
     postId: {
-      type: Schema34.Types.ObjectId,
+      type: Schema37.Types.ObjectId,
       ref: "BlogPost",
       required: true,
       index: true
     },
     editorId: {
-      type: Schema34.Types.ObjectId,
+      type: Schema37.Types.ObjectId,
       ref: "User",
       required: true
     },
@@ -27530,15 +30037,15 @@ var blogRevisionSchema = new Schema34(
   }
 );
 blogRevisionSchema.index({ postId: 1, revisionNumber: -1 });
-var BlogRevision = mongoose62.models.BlogRevision || mongoose62.model("BlogRevision", blogRevisionSchema);
+var BlogRevision = mongoose67.models.BlogRevision || mongoose67.model("BlogRevision", blogRevisionSchema);
 var revision_model_default = BlogRevision;
 
 // src/modules/blog/models/author.model.ts
-import mongoose63, { Schema as Schema35 } from "mongoose";
-var blogAuthorProfileSchema = new Schema35(
+import mongoose68, { Schema as Schema38 } from "mongoose";
+var blogAuthorProfileSchema = new Schema38(
   {
     userId: {
-      type: Schema35.Types.ObjectId,
+      type: Schema38.Types.ObjectId,
       ref: "User",
       required: true,
       unique: true,
@@ -27592,15 +30099,15 @@ var blogAuthorProfileSchema = new Schema35(
     timestamps: true
   }
 );
-var BlogAuthorProfile = mongoose63.models.BlogAuthorProfile || mongoose63.model(
+var BlogAuthorProfile = mongoose68.models.BlogAuthorProfile || mongoose68.model(
   "BlogAuthorProfile",
   blogAuthorProfileSchema
 );
 var author_model_default = BlogAuthorProfile;
 
 // src/modules/blog/models/redirect.model.ts
-import mongoose64, { Schema as Schema36 } from "mongoose";
-var blogRedirectSchema = new Schema36(
+import mongoose69, { Schema as Schema39 } from "mongoose";
+var blogRedirectSchema = new Schema39(
   {
     oldPath: {
       type: String,
@@ -27624,15 +30131,15 @@ var blogRedirectSchema = new Schema36(
     timestamps: true
   }
 );
-var BlogRedirect = mongoose64.models.BlogRedirect || mongoose64.model("BlogRedirect", blogRedirectSchema);
+var BlogRedirect = mongoose69.models.BlogRedirect || mongoose69.model("BlogRedirect", blogRedirectSchema);
 var redirect_model_default = BlogRedirect;
 
 // src/modules/blog/models/view.model.ts
-import mongoose65, { Schema as Schema37 } from "mongoose";
-var blogPostViewSchema = new Schema37(
+import mongoose70, { Schema as Schema40 } from "mongoose";
+var blogPostViewSchema = new Schema40(
   {
     postId: {
-      type: Schema37.Types.ObjectId,
+      type: Schema40.Types.ObjectId,
       ref: "BlogPost",
       required: true,
       index: true
@@ -27660,7 +30167,7 @@ var blogPostViewSchema = new Schema37(
   }
 );
 blogPostViewSchema.index({ postId: 1, viewedAt: -1 });
-var BlogPostView = mongoose65.models.BlogPostView || mongoose65.model("BlogPostView", blogPostViewSchema);
+var BlogPostView = mongoose70.models.BlogPostView || mongoose70.model("BlogPostView", blogPostViewSchema);
 var view_model_default = BlogPostView;
 
 // src/modules/blog/services/blog.service.ts
@@ -28132,13 +30639,13 @@ var blogService = {
 };
 
 // src/modules/blog/services/invitation.service.ts
-import crypto7 from "crypto";
+import crypto8 from "crypto";
 import nodemailer2 from "nodemailer";
 import jwt5 from "jsonwebtoken";
 
 // src/modules/blog/models/invitation.model.ts
-import mongoose66, { Schema as Schema38 } from "mongoose";
-var blogInvitationSchema = new Schema38(
+import mongoose71, { Schema as Schema41 } from "mongoose";
+var blogInvitationSchema = new Schema41(
   {
     email: {
       type: String,
@@ -28148,7 +30655,7 @@ var blogInvitationSchema = new Schema38(
       index: true
     },
     invitedBy: {
-      type: Schema38.Types.ObjectId,
+      type: Schema41.Types.ObjectId,
       ref: "User",
       required: true
     },
@@ -28179,11 +30686,11 @@ var blogInvitationSchema = new Schema38(
   }
 );
 blogInvitationSchema.index({ email: 1, expiresAt: 1 });
-var BlogInvitation = mongoose66.models.BlogInvitation || mongoose66.model("BlogInvitation", blogInvitationSchema);
+var BlogInvitation = mongoose71.models.BlogInvitation || mongoose71.model("BlogInvitation", blogInvitationSchema);
 var invitation_model_default = BlogInvitation;
 
 // src/modules/employee/employee.model.ts
-import mongoose67, { Schema as Schema39 } from "mongoose";
+import mongoose72, { Schema as Schema42 } from "mongoose";
 import bcrypt4 from "bcryptjs";
 var DEFAULT_ROLE_PERMISSIONS = {
   super_admin: {
@@ -28236,7 +30743,7 @@ var DEFAULT_ROLE_PERMISSIONS = {
     mediaLibrary: "hidden"
   }
 };
-var permissionsSchema = new Schema39(
+var permissionsSchema = new Schema42(
   {
     posts: {
       type: String,
@@ -28266,7 +30773,7 @@ var permissionsSchema = new Schema39(
   },
   { _id: false }
 );
-var employeeSchema = new Schema39(
+var employeeSchema = new Schema42(
   {
     employeeId: {
       type: String,
@@ -28325,11 +30832,11 @@ var employeeSchema = new Schema39(
       default: "invited"
     },
     authorProfile: {
-      type: Schema39.Types.ObjectId,
+      type: Schema42.Types.ObjectId,
       ref: "BlogAuthorProfile"
     },
     invitedBy: {
-      type: Schema39.Types.ObjectId,
+      type: Schema42.Types.ObjectId,
       ref: "Employee"
     },
     joinedAt: { type: Date },
@@ -28357,7 +30864,7 @@ employeeSchema.pre("save", async function() {
 employeeSchema.post("save", async function(doc) {
   if (doc?.password) {
     try {
-      const db2 = mongoose67.connection.db;
+      const db2 = mongoose72.connection.db;
       if (db2) {
         const empIdStr = doc._id.toString();
         await db2.collection("account").updateOne(
@@ -28410,7 +30917,7 @@ employeeSchema.methods.comparePassword = async function(candidatePassword) {
   if (!this.password) return false;
   return bcrypt4.compare(candidatePassword, this.password);
 };
-var Employee = mongoose67.models.Employee || mongoose67.model("Employee", employeeSchema);
+var Employee = mongoose72.models.Employee || mongoose72.model("Employee", employeeSchema);
 var employee_model_default = Employee;
 
 // src/modules/blog/services/invitation.service.ts
@@ -28434,8 +30941,8 @@ var generateToken2 = (userId) => {
 var invitationService = {
   createInvitation: async (email, assignedRole, invitedBy) => {
     const normalizedEmail = email.toLowerCase().trim();
-    const rawToken = crypto7.randomBytes(32).toString("hex");
-    const tokenHash = crypto7.createHash("sha256").update(rawToken).digest("hex");
+    const rawToken = crypto8.randomBytes(32).toString("hex");
+    const tokenHash = crypto8.createHash("sha256").update(rawToken).digest("hex");
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1e3);
     await invitation_model_default.deleteMany({
       email: normalizedEmail,
@@ -28510,7 +31017,7 @@ This link is valid for 7 days. If you did not request this, you can ignore this 
     return invitation_model_default.find().populate("invitedBy", "firstName lastName email").sort({ createdAt: -1 });
   },
   verifyInvitation: async (rawToken) => {
-    const tokenHash = crypto7.createHash("sha256").update(rawToken).digest("hex");
+    const tokenHash = crypto8.createHash("sha256").update(rawToken).digest("hex");
     const invitation = await invitation_model_default.findOne({
       tokenHash,
       acceptedAt: null,
@@ -28529,7 +31036,7 @@ This link is valid for 7 days. If you did not request this, you can ignore this 
     };
   },
   acceptInvitation: async (rawToken, options) => {
-    const tokenHash = crypto7.createHash("sha256").update(rawToken).digest("hex");
+    const tokenHash = crypto8.createHash("sha256").update(rawToken).digest("hex");
     const invitation = await invitation_model_default.findOne({
       tokenHash,
       acceptedAt: null,
@@ -28773,7 +31280,7 @@ var acceptInvitation = async (req, res) => {
 };
 
 // src/modules/blog/routes/blog.public.routes.ts
-var router44 = Router44();
+var router44 = Router45();
 router44.get("/", getPublicPosts);
 router44.get("/categories", getPublicCategories);
 router44.get("/tags", getPublicTags);
@@ -28785,7 +31292,7 @@ router44.post("/:slug/view", recordPostView);
 var blog_public_routes_default = router44;
 
 // src/modules/blog/routes/blog.admin.routes.ts
-import { Router as Router45 } from "express";
+import { Router as Router46 } from "express";
 
 // src/modules/blog/controllers/blog.admin.controller.ts
 var getAdminPosts = async (req, res) => {
@@ -29148,7 +31655,7 @@ var checkArticleOwnership = async (req, res, next) => {
 };
 
 // src/modules/blog/routes/blog.admin.routes.ts
-var router45 = Router45();
+var router45 = Router46();
 router45.use(betterAuthProtect);
 router45.use(requireBlogRole("blog_author", "blog_editor", "seo_manager"));
 router45.get("/posts", getAdminPosts);
@@ -29211,11 +31718,11 @@ router45.get("/authors", listAuthors);
 var blog_admin_routes_default = router45;
 
 // src/modules/employee/employee.routes.ts
-import { Router as Router46 } from "express";
+import { Router as Router47 } from "express";
 
 // src/modules/employee/jobApplication.model.ts
-import mongoose68, { Schema as Schema40 } from "mongoose";
-var jobApplicationSchema = new Schema40(
+import mongoose73, { Schema as Schema43 } from "mongoose";
+var jobApplicationSchema = new Schema43(
   {
     name: {
       type: String,
@@ -29274,7 +31781,7 @@ var jobApplicationSchema = new Schema40(
       trim: true
     },
     reviewedBy: {
-      type: Schema40.Types.ObjectId,
+      type: Schema43.Types.ObjectId,
       ref: "Employee"
     }
   },
@@ -29283,7 +31790,7 @@ var jobApplicationSchema = new Schema40(
   }
 );
 jobApplicationSchema.index({ email: 1, roleApplied: 1 });
-var JobApplication = mongoose68.models.JobApplication || mongoose68.model("JobApplication", jobApplicationSchema);
+var JobApplication = mongoose73.models.JobApplication || mongoose73.model("JobApplication", jobApplicationSchema);
 var jobApplication_model_default = JobApplication;
 
 // src/modules/employee/employee.controller.ts
@@ -29467,7 +31974,7 @@ var listEmployees = async (_req, res) => {
 };
 
 // src/modules/employee/employee.routes.ts
-var router46 = Router46();
+var router46 = Router47();
 router46.post("/jobs/apply", applyJob);
 router46.post("/login", loginEmployee);
 router46.get("/me", betterAuthProtect, getEmployeeMe);
@@ -29624,6 +32131,8 @@ app.use("/api/v1/admin/vendor-properties", vendorProperty_routes_default);
 app.use("/api/v1/admin/sessions", session_routes_default);
 app.use("/api/v1/popular-sections", popularSection_routes_default);
 app.use("/api/v1/admin/popular-sections", popularSection_routes_default);
+app.use("/api/v1/home", homeDiscoveryPublicRouter);
+app.use("/api/v1/admin/home-discovery", homeDiscoveryAdminRouter);
 app.use("/api/v1/blogs", blog_public_routes_default);
 app.use("/api/v1/admin/blogs", blog_admin_routes_default);
 app.use("/api/v1/employees", employee_routes_default);
