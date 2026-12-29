@@ -56,6 +56,10 @@ import {
   homeDiscoveryPublicRouter,
   homeDiscoveryAdminRouter,
 } from "./modules/homeDiscovery/homeDiscovery.routes.js";
+import {
+  newsletterPublicRouter,
+  newsletterAdminRouter,
+} from "./modules/newsletter/newsletter.routes.js";
 import blogPublicRoutes from "./modules/blog/routes/blog.public.routes.js";
 import blogAdminRoutes from "./modules/blog/routes/blog.admin.routes.js";
 import employeeRoutes from "./modules/employee/employee.routes.js";
@@ -241,6 +245,8 @@ app.use("/api/v1/popular-sections", popularSectionRoutes);
 app.use("/api/v1/admin/popular-sections", popularSectionRoutes);
 app.use("/api/v1/home", homeDiscoveryPublicRouter);
 app.use("/api/v1/admin/home-discovery", homeDiscoveryAdminRouter);
+app.use("/api/v1/newsletter", newsletterPublicRouter);
+app.use("/api/v1/admin/newsletter", newsletterAdminRouter);
 
 // blog CMS
 app.use("/api/v1/blogs", blogPublicRoutes);
