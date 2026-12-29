@@ -12131,6 +12131,7 @@ import { Router as Router8 } from "express";
 
 // src/modules/policies/policy.controller.ts
 init_vendor_model();
+import mongoose38 from "mongoose";
 
 // src/modules/policies/policy.model.ts
 import mongoose36, { Schema as Schema26 } from "mongoose";
@@ -12143,20 +12144,104 @@ var policySchema = new Schema26(
       unique: true
     },
     checkInTime: String,
+    checkInNote: String,
     checkOutTime: String,
+    checkOutNote: String,
     cancellationPolicy: String,
     prepaymentRequired: Boolean,
     childrenAllowed: Boolean,
+    childrenPolicy: String,
     extraBedPolicy: String,
     ageRestriction: String,
     smokingAllowed: Boolean,
+    smokingPolicy: String,
     petsAllowed: Boolean,
+    petPolicy: String,
     quietHours: String
   },
   { timestamps: true }
 );
 var HotelPolicy = mongoose36.model("HotelPolicy", policySchema);
 var policy_model_default = HotelPolicy;
+
+// src/modules/policies/globalPolicy.model.ts
+import mongoose37, { Schema as Schema27 } from "mongoose";
+var GLOBAL_HOTEL_POLICY_DEFAULTS = {
+  key: "default_hotel_policy",
+  checkInTime: "12:00 PM \u2013 11:00 PM",
+  checkInNote: "Please notify the property in advance if you expect to arrive after 11:00 PM.",
+  checkOutTime: "08:00 AM \u2013 11:00 AM",
+  checkOutNote: "Late check-out is subject to availability and room turnover.",
+  cancellationPolicy: "Cancellation and prepayment policies vary by room type and rate plan. Please review specific conditions when selecting your room option.",
+  prepaymentRequired: false,
+  childrenAllowed: true,
+  childrenPolicy: "Children of all ages are welcome.",
+  extraBedPolicy: "Extra beds and cribs are subject to availability and room capacity.",
+  ageRestriction: "Primary guest must be at least 18 years of age with a valid government-issued photo ID.",
+  quietHours: "22:00 (10:00 PM) and 07:00 (7:00 AM)",
+  smokingAllowed: false,
+  smokingPolicy: "Smoking is strictly prohibited indoors. Designated outdoor smoking areas are available.",
+  petsAllowed: false,
+  petPolicy: "Pets are not allowed on the property."
+};
+var globalPolicySchema = new Schema27(
+  {
+    key: {
+      type: String,
+      required: true,
+      unique: true,
+      default: GLOBAL_HOTEL_POLICY_DEFAULTS.key
+    },
+    checkInTime: { type: String, default: GLOBAL_HOTEL_POLICY_DEFAULTS.checkInTime },
+    checkInNote: { type: String, default: GLOBAL_HOTEL_POLICY_DEFAULTS.checkInNote },
+    checkOutTime: { type: String, default: GLOBAL_HOTEL_POLICY_DEFAULTS.checkOutTime },
+    checkOutNote: { type: String, default: GLOBAL_HOTEL_POLICY_DEFAULTS.checkOutNote },
+    cancellationPolicy: {
+      type: String,
+      default: GLOBAL_HOTEL_POLICY_DEFAULTS.cancellationPolicy
+    },
+    prepaymentRequired: {
+      type: Boolean,
+      default: GLOBAL_HOTEL_POLICY_DEFAULTS.prepaymentRequired
+    },
+    childrenAllowed: {
+      type: Boolean,
+      default: GLOBAL_HOTEL_POLICY_DEFAULTS.childrenAllowed
+    },
+    childrenPolicy: {
+      type: String,
+      default: GLOBAL_HOTEL_POLICY_DEFAULTS.childrenPolicy
+    },
+    extraBedPolicy: {
+      type: String,
+      default: GLOBAL_HOTEL_POLICY_DEFAULTS.extraBedPolicy
+    },
+    ageRestriction: {
+      type: String,
+      default: GLOBAL_HOTEL_POLICY_DEFAULTS.ageRestriction
+    },
+    quietHours: { type: String, default: GLOBAL_HOTEL_POLICY_DEFAULTS.quietHours },
+    smokingAllowed: {
+      type: Boolean,
+      default: GLOBAL_HOTEL_POLICY_DEFAULTS.smokingAllowed
+    },
+    smokingPolicy: {
+      type: String,
+      default: GLOBAL_HOTEL_POLICY_DEFAULTS.smokingPolicy
+    },
+    petsAllowed: {
+      type: Boolean,
+      default: GLOBAL_HOTEL_POLICY_DEFAULTS.petsAllowed
+    },
+    petPolicy: { type: String, default: GLOBAL_HOTEL_POLICY_DEFAULTS.petPolicy }
+  },
+  {
+    timestamps: true,
+    collection: "global_hotel_policies"
+  }
+);
+var GlobalHotelPolicy = mongoose37.models.GlobalHotelPolicy || mongoose37.model("GlobalHotelPolicy", globalPolicySchema);
+var globalPolicy_model_default = GlobalHotelPolicy;
 
 // src/modules/policies/policy.service.ts
 init_logger();
@@ -12172,10 +12257,45 @@ var upsertPolicy = async (hotelId, data) => {
     throw error;
   }
 };
+var getGlobalDefaultPolicy = async () => {
+  try {
+    const doc = await globalPolicy_model_default.findOne({
+      key: GLOBAL_HOTEL_POLICY_DEFAULTS.key
+    }).lean();
+    return doc ? { ...GLOBAL_HOTEL_POLICY_DEFAULTS, ...doc } : { ...GLOBAL_HOTEL_POLICY_DEFAULTS };
+  } catch (error) {
+    logger_default.error("Service Error: getGlobalDefaultPolicy", error);
+    throw error;
+  }
+};
+var upsertGlobalDefaultPolicy = async (data) => {
+  try {
+    return await globalPolicy_model_default.findOneAndUpdate(
+      { key: GLOBAL_HOTEL_POLICY_DEFAULTS.key },
+      { $set: { ...data, key: GLOBAL_HOTEL_POLICY_DEFAULTS.key } },
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    ).lean();
+  } catch (error) {
+    logger_default.error("Service Error: upsertGlobalDefaultPolicy", error);
+    throw error;
+  }
+};
 var getPolicyByHotel = async (hotelId) => {
   try {
-    const policy = await policy_model_default.findOne({ hotelId }).lean();
-    return policy || {};
+    const [globalPolicy, hotelPolicy] = await Promise.all([
+      getGlobalDefaultPolicy(),
+      policy_model_default.findOne({ hotelId }).lean()
+    ]);
+    if (!hotelPolicy) {
+      return globalPolicy;
+    }
+    const merged = { ...globalPolicy };
+    for (const [key2, value] of Object.entries(hotelPolicy)) {
+      if (value === void 0 || value === null) continue;
+      if (typeof value === "string" && value.trim() === "") continue;
+      merged[key2] = value;
+    }
+    return merged;
   } catch (error) {
     logger_default.error("Service Error: getPolicyByHotel", error);
     throw error;
@@ -12188,12 +12308,44 @@ var PolicyService = class {
   async getPolicyByHotel(hotelId) {
     return getPolicyByHotel(hotelId);
   }
+  async getGlobalDefaultPolicy() {
+    return getGlobalDefaultPolicy();
+  }
+  async upsertGlobalDefaultPolicy(data) {
+    return upsertGlobalDefaultPolicy(data);
+  }
 };
 var policyService = new PolicyService();
 var policy_service_default = policyService;
 
 // src/modules/policies/policy.controller.ts
 init_logger();
+var ALLOWED_POLICY_FIELDS = [
+  "checkInTime",
+  "checkInNote",
+  "checkOutTime",
+  "checkOutNote",
+  "cancellationPolicy",
+  "prepaymentRequired",
+  "childrenAllowed",
+  "childrenPolicy",
+  "extraBedPolicy",
+  "ageRestriction",
+  "smokingAllowed",
+  "smokingPolicy",
+  "petsAllowed",
+  "petPolicy",
+  "quietHours"
+];
+function pickPolicyFields(body) {
+  const payload = {};
+  for (const field of ALLOWED_POLICY_FIELDS) {
+    if (body[field] !== void 0) {
+      payload[field] = typeof body[field] === "string" ? body[field].trim() : body[field];
+    }
+  }
+  return payload;
+}
 var PolicyController = class {
   //Vendor: set policy
   async setPolicy(req, res, next) {
@@ -12205,7 +12357,10 @@ var PolicyController = class {
         vendorId: vendor._id
       });
       if (!hotel) throw new Error("Unauthorized hotel access");
-      const policy = await policy_service_default.upsertPolicy(req.body.hotelId, req.body);
+      const policy = await policy_service_default.upsertPolicy(
+        req.body.hotelId,
+        pickPolicyFields(req.body || {})
+      );
       res.status(200).json({
         success: true,
         message: "Hotel policy updated",
@@ -12213,6 +12368,71 @@ var PolicyController = class {
       });
     } catch (error) {
       logger_default.error("Controller Error: setPolicy", error);
+      next(error);
+    }
+  }
+  // Admin: get policy for any hotel
+  async adminGetPolicy(req, res, next) {
+    try {
+      const hotelId = String(req.params.hotelId || "");
+      if (!mongoose38.isValidObjectId(hotelId)) {
+        res.status(400).json({ success: false, message: "Invalid hotel ID" });
+        return;
+      }
+      const policy = await policy_service_default.getPolicyByHotel(hotelId);
+      res.status(200).json({ success: true, data: policy });
+    } catch (error) {
+      logger_default.error("Controller Error: adminGetPolicy", error);
+      next(error);
+    }
+  }
+  // Admin: create or update policy for any hotel
+  async adminUpsertPolicy(req, res, next) {
+    try {
+      const hotelId = String(req.params.hotelId || "");
+      if (!mongoose38.isValidObjectId(hotelId)) {
+        res.status(400).json({ success: false, message: "Invalid hotel ID" });
+        return;
+      }
+      const hotel = await hotel_model_default.findById(hotelId).select("_id").lean();
+      if (!hotel) {
+        res.status(404).json({ success: false, message: "Hotel not found" });
+        return;
+      }
+      const payload = pickPolicyFields(req.body || {});
+      const policy = await policy_service_default.upsertPolicy(hotelId, payload);
+      res.status(200).json({
+        success: true,
+        message: "Hotel policies & house rules updated",
+        data: policy
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: adminUpsertPolicy", error);
+      next(error);
+    }
+  }
+  // Public: get global default hotel policy
+  async getDefaultPolicy(_req, res, next) {
+    try {
+      const policy = await policy_service_default.getGlobalDefaultPolicy();
+      res.status(200).json({ success: true, data: policy });
+    } catch (error) {
+      logger_default.error("Controller Error: getDefaultPolicy", error);
+      next(error);
+    }
+  }
+  // Admin: update global default hotel policy from Admin Settings
+  async adminUpsertDefaultPolicy(req, res, next) {
+    try {
+      const payload = pickPolicyFields(req.body || {});
+      const policy = await policy_service_default.upsertGlobalDefaultPolicy(payload);
+      res.status(200).json({
+        success: true,
+        message: "Global hotel policies & house rules updated",
+        data: policy
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: adminUpsertDefaultPolicy", error);
       next(error);
     }
   }
@@ -12234,9 +12454,14 @@ var PolicyController = class {
 // src/modules/policies/policy.routes.ts
 var router8 = Router8();
 var controller2 = new PolicyController();
+router8.get("/defaults", controller2.getDefaultPolicy);
 router8.get("/hotel/:hotelId", controller2.getPolicy);
 router8.use(betterAuthProtect);
 router8.post("/", authorize("vendor"), controller2.setPolicy);
+router8.get("/admin/defaults", authorize("admin"), controller2.getDefaultPolicy);
+router8.put("/admin/defaults", authorize("admin"), controller2.adminUpsertDefaultPolicy);
+router8.get("/admin/hotel/:hotelId", authorize("admin"), controller2.adminGetPolicy);
+router8.put("/admin/hotel/:hotelId", authorize("admin"), controller2.adminUpsertPolicy);
 var policy_routes_default = router8;
 
 // src/modules/bookings/booking.routes.ts
@@ -12255,7 +12480,7 @@ var booking_routes_default = router9;
 import { Router as Router10 } from "express";
 
 // src/modules/payments/payment.service.ts
-import mongoose37 from "mongoose";
+import mongoose39 from "mongoose";
 import crypto5 from "crypto";
 init_booking_model();
 init_payment_model();
@@ -12263,7 +12488,7 @@ init_availability_model();
 init_vendor_model();
 init_logger();
 var verifyPayment = async (data) => {
-  const session = await mongoose37.startSession();
+  const session = await mongoose39.startSession();
   session.startTransaction();
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = data;
@@ -12447,7 +12672,7 @@ import { Router as Router11 } from "express";
 
 // src/modules/reviews/review.service.ts
 init_review_model();
-import mongoose39 from "mongoose";
+import mongoose41 from "mongoose";
 init_booking_model();
 init_service_model();
 init_bikeService_model();
@@ -12458,10 +12683,10 @@ init_logger();
 
 // src/modules/reviews/helpers/updateCompanyRating.ts
 init_review_model();
-import mongoose38 from "mongoose";
+import mongoose40 from "mongoose";
 var updateCompanyRating = async (companyType, companyId) => {
   try {
-    const companyObjectId = mongoose38.Types.ObjectId.isValid(companyId) ? new mongoose38.Types.ObjectId(companyId) : companyId;
+    const companyObjectId = mongoose40.Types.ObjectId.isValid(companyId) ? new mongoose40.Types.ObjectId(companyId) : companyId;
     const stats = await review_model_default.aggregate([
       {
         $match: {
@@ -12540,13 +12765,13 @@ var getCompanyReviews = async (companyType, companyId, query = {}) => {
     if (!allowedTypes.includes(companyType)) {
       throw new Error("Invalid company type");
     }
-    if (!mongoose39.Types.ObjectId.isValid(companyId)) {
+    if (!mongoose41.Types.ObjectId.isValid(companyId)) {
       throw new Error("Invalid company id");
     }
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 10;
     const skip = (page - 1) * limit;
-    const companyObjectId = mongoose39.Types.ObjectId.isValid(companyId) ? new mongoose39.Types.ObjectId(companyId) : companyId;
+    const companyObjectId = mongoose41.Types.ObjectId.isValid(companyId) ? new mongoose41.Types.ObjectId(companyId) : companyId;
     const matchCompany = {
       companyType,
       $or: [
@@ -12832,7 +13057,7 @@ var getVendorReviews = async (vendorId, query = {}) => {
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 10;
     const skip = (page - 1) * limit;
-    const vendorObjectId = mongoose39.Types.ObjectId.isValid(vendorId) ? new mongoose39.Types.ObjectId(vendorId) : vendorId;
+    const vendorObjectId = mongoose41.Types.ObjectId.isValid(vendorId) ? new mongoose41.Types.ObjectId(vendorId) : vendorId;
     const matchVendor = {
       $or: [
         { vendorId: vendorObjectId },
@@ -13215,9 +13440,9 @@ var getFavoritesSummary = async (userId) => {
   }
   const coverImages = [];
   for (const fav of favorites) {
-    const Model44 = SERVICE_MODELS3[fav.itemType];
-    if (!Model44) continue;
-    const item = await Model44.findById(fav.itemId).select("images").lean();
+    const Model46 = SERVICE_MODELS3[fav.itemType];
+    if (!Model46) continue;
+    const item = await Model46.findById(fav.itemId).select("images").lean();
     if (!item) continue;
     const thumbnail = getThumbnail(item, fav.itemType);
     if (thumbnail) {
@@ -13240,9 +13465,9 @@ var getMyTripFavorites = async (userId, page = 1, limit = 10) => {
   }).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean();
   const results = [];
   for (const fav of favorites) {
-    const Model44 = SERVICE_MODELS3[fav.itemType];
-    if (!Model44) continue;
-    const item = await Model44.findOne({
+    const Model46 = SERVICE_MODELS3[fav.itemType];
+    if (!Model46) continue;
+    const item = await Model46.findOne({
       _id: fav.itemId,
       isActive: true
     }).lean();
@@ -13531,8 +13756,8 @@ var bank_routes_default = router14;
 import { Router as Router15 } from "express";
 
 // src/modules/support/support.model.ts
-import mongoose40, { Schema as Schema27 } from "mongoose";
-var messageSchema = new Schema27(
+import mongoose42, { Schema as Schema28 } from "mongoose";
+var messageSchema = new Schema28(
   {
     sender: {
       type: String,
@@ -13553,10 +13778,10 @@ var messageSchema = new Schema27(
   },
   { timestamps: true }
 );
-var supportSchema = new Schema27(
+var supportSchema = new Schema28(
   {
     userId: {
-      type: Schema27.Types.ObjectId,
+      type: Schema28.Types.ObjectId,
       ref: "User",
       required: true,
       index: true
@@ -13608,7 +13833,7 @@ var supportSchema = new Schema27(
   { timestamps: true }
 );
 supportSchema.index({ status: 1, createdAt: -1 });
-var Support = mongoose40.model("Support", supportSchema);
+var Support = mongoose42.model("Support", supportSchema);
 var support_model_default = Support;
 
 // src/modules/support/support.service.ts
@@ -13824,7 +14049,7 @@ init_logger();
 init_vendor_model();
 
 // src/modules/adventure/category/adventure.service.ts
-import mongoose41 from "mongoose";
+import mongoose43 from "mongoose";
 init_service_model();
 var attachFavoriteFlag2 = async (items, userId, itemType) => {
   if (!userId || items.length === 0) {
@@ -13961,7 +14186,7 @@ var getAdventures = async (query = {}, userId = null) => {
 };
 var getAdventureDetails = async (id, userId = null) => {
   try {
-    if (!mongoose41.Types.ObjectId.isValid(id)) {
+    if (!mongoose43.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid adventure id");
     }
     const adventure = await adventure_model_default.findOne({
@@ -14164,7 +14389,7 @@ var getVendorAdventures = async (vendorId) => {
 };
 var getVendorAdventureDetails = async (id, vendorId) => {
   try {
-    if (!mongoose41.Types.ObjectId.isValid(id)) {
+    if (!mongoose43.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid adventure id");
     }
     const adventure = await adventure_model_default.findOne({
@@ -14216,7 +14441,7 @@ var getVendorAdventureDetails = async (id, vendorId) => {
 };
 var updateAdventure = async (id, data, vendorId) => {
   try {
-    if (!mongoose41.Types.ObjectId.isValid(id)) {
+    if (!mongoose43.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid adventure id");
     }
     const adventure = await adventure_model_default.findOne({
@@ -14265,7 +14490,7 @@ var updateAdventure = async (id, data, vendorId) => {
 };
 var deleteAdventure = async (id, vendorId) => {
   try {
-    if (!mongoose41.Types.ObjectId.isValid(id)) {
+    if (!mongoose43.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid adventure id");
     }
     const adventure = await adventure_model_default.findOne({
@@ -14493,7 +14718,7 @@ init_logger();
 
 // src/modules/adventure/service/service.service.ts
 init_service_model();
-import mongoose42 from "mongoose";
+import mongoose44 from "mongoose";
 var checkIsFavorite2 = async (itemId, userId, itemType) => {
   if (!userId || !itemId) return false;
   const fav = await favorite_model_default.findOne({
@@ -14505,7 +14730,7 @@ var checkIsFavorite2 = async (itemId, userId, itemType) => {
 };
 var getServiceDetails = async (id, userId = null) => {
   try {
-    if (!mongoose42.Types.ObjectId.isValid(id)) {
+    if (!mongoose44.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await service_model_default.findOne({
@@ -14619,7 +14844,7 @@ var getVendorServices = async (vendorId) => {
 };
 var getVendorServiceById = async (serviceId, vendorId) => {
   try {
-    if (!mongoose42.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose44.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await service_model_default.findById(serviceId).populate({
@@ -14717,7 +14942,7 @@ var createService = async (data, vendorId) => {
 };
 var updateService = async (id, data, vendorId) => {
   try {
-    if (!mongoose42.Types.ObjectId.isValid(id)) {
+    if (!mongoose44.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await service_model_default.findById(id);
@@ -14776,7 +15001,7 @@ var updateService = async (id, data, vendorId) => {
 };
 var deleteService = async (id, vendorId) => {
   try {
-    if (!mongoose42.Types.ObjectId.isValid(id)) {
+    if (!mongoose44.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await service_model_default.findById(id);
@@ -15114,7 +15339,7 @@ import { Router as Router19 } from "express";
 
 // src/modules/cab/service/cabService.service.ts
 init_cabService_model();
-import mongoose43 from "mongoose";
+import mongoose45 from "mongoose";
 var attachFavoriteFlag3 = async (items, userId, itemType) => {
   if (!userId || items.length === 0) {
     items.forEach((item) => item.isFavorite = false);
@@ -15235,7 +15460,7 @@ var getCabs = async (query, userId = null) => {
 };
 var getCabCompanyDetails = async (id, userId = null) => {
   try {
-    if (!mongoose43.Types.ObjectId.isValid(id)) {
+    if (!mongoose45.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid company id");
     }
     const company = await cab_model_default.findOne({
@@ -15300,7 +15525,7 @@ var getCabCompanyDetails = async (id, userId = null) => {
 };
 var getCabServiceDetails = async (id, userId = null) => {
   try {
-    if (!mongoose43.Types.ObjectId.isValid(id)) {
+    if (!mongoose45.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await cabService_model_default.findOne({
@@ -15379,7 +15604,7 @@ var createCabService = async (data, vendorId) => {
       features = [],
       images = []
     } = data;
-    if (!cabId || !mongoose43.Types.ObjectId.isValid(cabId)) {
+    if (!cabId || !mongoose45.Types.ObjectId.isValid(cabId)) {
       throw new Error("Valid cabId is required");
     }
     if (!title) throw new Error("Title is required");
@@ -15483,7 +15708,7 @@ var getVendorCabServices = async (query = {}, vendorId) => {
 };
 var getVendorCabServiceById = async (serviceId, vendorId) => {
   try {
-    if (!mongoose43.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose45.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await cabService_model_default.findById(serviceId).populate("cab", "name vendorId").lean();
@@ -15529,7 +15754,7 @@ var getVendorCabServiceById = async (serviceId, vendorId) => {
 };
 var updateVendorCabService = async (serviceId, vendorId, data) => {
   try {
-    if (!mongoose43.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose45.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await cabService_model_default.findById(serviceId).populate(
@@ -15579,7 +15804,7 @@ var updateVendorCabService = async (serviceId, vendorId, data) => {
 };
 var deleteVendorCabService = async (serviceId, vendorId) => {
   try {
-    if (!mongoose43.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose45.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await cabService_model_default.findById(serviceId).populate(
@@ -15965,7 +16190,7 @@ import { Router as Router21 } from "express";
 
 // src/modules/bike/service/bikeService.service.ts
 init_bikeService_model();
-import mongoose44 from "mongoose";
+import mongoose46 from "mongoose";
 var attachFavoriteFlag4 = async (items, userId, itemType) => {
   if (!userId || items.length === 0) {
     items.forEach((item) => item.isFavorite = false);
@@ -16081,7 +16306,7 @@ var getBikes = async (query, userId = null) => {
 };
 var getBikeCompanyDetails = async (id, userId = null) => {
   try {
-    if (!mongoose44.Types.ObjectId.isValid(id)) {
+    if (!mongoose46.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid company id");
     }
     const company = await bike_model_default.findOne({
@@ -16152,7 +16377,7 @@ var getBikeCompanyDetails = async (id, userId = null) => {
 };
 var getBikeServiceDetails = async (id, userId = null) => {
   try {
-    if (!mongoose44.Types.ObjectId.isValid(id)) {
+    if (!mongoose46.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await bikeService_model_default.findOne({
@@ -16216,7 +16441,7 @@ var getBikeServiceDetails = async (id, userId = null) => {
 var calculateBikePrice = async (body) => {
   try {
     const { serviceId, startDate, endDate } = body;
-    if (!mongoose44.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose46.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     if (!startDate || !endDate) {
@@ -16279,7 +16504,7 @@ var createBikeService = async (data, vendorId) => {
       meta = {},
       images = []
     } = data;
-    if (!bikeId || !mongoose44.Types.ObjectId.isValid(bikeId)) {
+    if (!bikeId || !mongoose46.Types.ObjectId.isValid(bikeId)) {
       throw new Error("Valid bikeId is required");
     }
     if (!title) throw new Error("Title is required");
@@ -16371,7 +16596,7 @@ var getVendorBikeServices = async (query = {}, vendorId) => {
 };
 var getVendorBikeServiceById = async (serviceId, vendorId) => {
   try {
-    if (!mongoose44.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose46.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await bikeService_model_default.findById(serviceId).populate("bike", "name vendorId").lean();
@@ -16414,7 +16639,7 @@ var getVendorBikeServiceById = async (serviceId, vendorId) => {
 };
 var updateVendorBikeService = async (serviceId, vendorId, data) => {
   try {
-    if (!mongoose44.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose46.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await bikeService_model_default.findById(serviceId).populate(
@@ -16461,7 +16686,7 @@ var updateVendorBikeService = async (serviceId, vendorId, data) => {
 };
 var deleteVendorBikeService = async (serviceId, vendorId) => {
   try {
-    if (!mongoose44.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose46.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await bikeService_model_default.findById(serviceId).populate(
@@ -17483,7 +17708,7 @@ import { Router as Router23 } from "express";
 
 // src/modules/tour/service/tourService.service.ts
 init_tourService_model();
-import mongoose45 from "mongoose";
+import mongoose47 from "mongoose";
 var optimizeCloudinary3 = (url, transform = "f_auto,q_auto") => {
   if (!url || typeof url !== "string" || !url.includes("res.cloudinary.com") || !url.includes("/image/upload/") && !url.includes("/upload/")) {
     return url || "";
@@ -17721,7 +17946,7 @@ var getTours = async (query, userId = null) => {
 };
 var getCompanyDetails = async (id, userId = null) => {
   try {
-    if (!mongoose45.Types.ObjectId.isValid(id)) {
+    if (!mongoose47.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid company id");
     }
     const company = await tour_model_default.findOne({
@@ -17794,7 +18019,7 @@ var getCompanyDetails = async (id, userId = null) => {
 };
 var getTourServiceDetails = async (id, userId = null) => {
   try {
-    if (!mongoose45.Types.ObjectId.isValid(id)) {
+    if (!mongoose47.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid service id");
     }
     const service = await tourService_model_default.findOne({
@@ -17894,7 +18119,7 @@ var createTourService = async (data, vendorId) => {
       maxPeople = 10
     } = data;
     let targetTourId = tourId;
-    if (!targetTourId || !mongoose45.Types.ObjectId.isValid(targetTourId)) {
+    if (!targetTourId || !mongoose47.Types.ObjectId.isValid(targetTourId)) {
       const company = await tour_model_default.findOne({
         vendorId,
         isActive: true
@@ -17903,7 +18128,7 @@ var createTourService = async (data, vendorId) => {
         targetTourId = company._id;
       }
     }
-    if (!targetTourId || !mongoose45.Types.ObjectId.isValid(targetTourId)) {
+    if (!targetTourId || !mongoose47.Types.ObjectId.isValid(targetTourId)) {
       throw new Error("Valid tourId is required");
     }
     if (!title) throw new Error("Title is required");
@@ -18009,7 +18234,7 @@ var getVendorTourServices = async (query = {}, vendorId) => {
 };
 var getVendorTourServiceById = async (serviceId, vendorId) => {
   try {
-    if (!mongoose45.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose47.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await tourService_model_default.findById(serviceId).populate("tour", "name vendorId").lean();
@@ -18051,7 +18276,7 @@ var getVendorTourServiceById = async (serviceId, vendorId) => {
 };
 var updateVendorTourService = async (serviceId, vendorId, data) => {
   try {
-    if (!mongoose45.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose47.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await tourService_model_default.findById(serviceId).populate(
@@ -18111,7 +18336,7 @@ var updateVendorTourService = async (serviceId, vendorId, data) => {
 };
 var deleteVendorTourService = async (serviceId, vendorId) => {
   try {
-    if (!mongoose45.Types.ObjectId.isValid(serviceId)) {
+    if (!mongoose47.Types.ObjectId.isValid(serviceId)) {
       throw new Error("Invalid service id");
     }
     const service = await tourService_model_default.findById(serviceId).populate(
@@ -18369,7 +18594,7 @@ var tourService_routes_default = router23;
 import { Router as Router24 } from "express";
 
 // src/modules/multiServiceBookings/booking.service.ts
-import mongoose46 from "mongoose";
+import mongoose48 from "mongoose";
 import crypto6 from "crypto";
 init_booking_model2();
 init_payment_model2();
@@ -18380,7 +18605,7 @@ init_cabService_model();
 init_bikeService_model();
 init_tourService_model();
 var createBooking2 = async (data, userId) => {
-  const session = await mongoose46.startSession();
+  const session = await mongoose48.startSession();
   session.startTransaction();
   try {
     const {
@@ -18586,7 +18811,7 @@ var createBooking2 = async (data, userId) => {
   }
 };
 var verifyPayment2 = async (data) => {
-  const session = await mongoose46.startSession();
+  const session = await mongoose48.startSession();
   session.startTransaction();
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = data;
@@ -19074,7 +19299,7 @@ import { Router as Router26 } from "express";
 
 // src/modules/multiServiceVendor/booking/booking.service.ts
 init_booking_model2();
-import mongoose47 from "mongoose";
+import mongoose49 from "mongoose";
 var getVendorBookings3 = async (query = {}, vendor) => {
   try {
     const { status, search, page = 1, limit = 10 } = query;
@@ -19137,7 +19362,7 @@ var getVendorBookings3 = async (query = {}, vendor) => {
 };
 var getVendorBookingById = async (bookingId, vendor) => {
   try {
-    if (!mongoose47.Types.ObjectId.isValid(bookingId)) {
+    if (!mongoose49.Types.ObjectId.isValid(bookingId)) {
       throw new Error("Invalid booking id");
     }
     const booking = await booking_model_default2.findOne({
@@ -19539,13 +19764,13 @@ import bcrypt3 from "bcryptjs";
 import jwt4 from "jsonwebtoken";
 
 // src/modules/vendorAccountGroup/accountGroup.model.ts
-import mongoose48, { Schema as Schema28 } from "mongoose";
-var vendorAccountGroupSchema = new Schema28(
+import mongoose50, { Schema as Schema29 } from "mongoose";
+var vendorAccountGroupSchema = new Schema29(
   {
     accounts: [
       {
         vendorId: {
-          type: Schema28.Types.ObjectId,
+          type: Schema29.Types.ObjectId,
           ref: "Vendor",
           required: true
         },
@@ -19560,7 +19785,7 @@ var vendorAccountGroupSchema = new Schema28(
       }
     ],
     primaryVendorId: {
-      type: Schema28.Types.ObjectId,
+      type: Schema29.Types.ObjectId,
       ref: "Vendor",
       required: true
     }
@@ -19572,7 +19797,7 @@ var vendorAccountGroupSchema = new Schema28(
 vendorAccountGroupSchema.index({
   "accounts.vendorId": 1
 });
-var VendorAccountGroup = mongoose48.model("VendorAccountGroup", vendorAccountGroupSchema);
+var VendorAccountGroup = mongoose50.model("VendorAccountGroup", vendorAccountGroupSchema);
 var accountGroup_model_default = VendorAccountGroup;
 
 // src/modules/vendorAccountGroup/accountGroup.service.ts
@@ -19849,7 +20074,7 @@ import { Router as Router30 } from "express";
 
 // src/modules/vendorProperty/property.service.ts
 init_vendor_model();
-import mongoose49 from "mongoose";
+import mongoose51 from "mongoose";
 init_logger();
 var SERVICE_MODELS4 = {
   hotel: hotel_model_default,
@@ -20085,7 +20310,7 @@ var addVendorProperty = async (userId, propertyData) => {
 };
 var switchActiveProperty = async (userId, propertyId) => {
   try {
-    if (!mongoose49.Types.ObjectId.isValid(propertyId)) {
+    if (!mongoose51.Types.ObjectId.isValid(propertyId)) {
       throw new Error("Invalid property ID");
     }
     const vendor = await vendor_model_default.findOne({ userId });
@@ -20165,9 +20390,9 @@ var getPendingAdditionalProperties = async (query = {}) => {
     const typesToQuery = serviceType ? [serviceType] : ["hotel", "tour"];
     const allPending = [];
     for (const type of typesToQuery) {
-      const Model44 = SERVICE_MODELS4[type];
-      if (!Model44) continue;
-      const pendingProps = await Model44.find({
+      const Model46 = SERVICE_MODELS4[type];
+      if (!Model46) continue;
+      const pendingProps = await Model46.find({
         vendorId: { $in: vendorIdList },
         verificationStatus: "pending",
         isActive: false
@@ -20180,7 +20405,7 @@ var getPendingAdditionalProperties = async (query = {}) => {
         }
       }).sort({ createdAt: -1 }).lean();
       for (const prop of pendingProps) {
-        const verifiedCount = await Model44.countDocuments({
+        const verifiedCount = await Model46.countDocuments({
           vendorId: prop.vendorId?._id || prop.vendorId,
           verificationStatus: "verified",
           isActive: true
@@ -20223,12 +20448,12 @@ var getPendingAdditionalProperties = async (query = {}) => {
 };
 var approveAdditionalProperty = async (serviceType, propertyId, adminId) => {
   try {
-    if (!mongoose49.Types.ObjectId.isValid(propertyId)) {
+    if (!mongoose51.Types.ObjectId.isValid(propertyId)) {
       throw new Error("Invalid property ID");
     }
-    const Model44 = SERVICE_MODELS4[serviceType];
-    if (!Model44) throw new Error("Invalid service type");
-    const property = await Model44.findById(propertyId);
+    const Model46 = SERVICE_MODELS4[serviceType];
+    if (!Model46) throw new Error("Invalid service type");
+    const property = await Model46.findById(propertyId);
     if (!property) throw new Error("Property not found");
     if (property.verificationStatus === "verified" && property.isActive) {
       throw new Error("Property is already approved");
@@ -20265,12 +20490,12 @@ var approveAdditionalProperty = async (serviceType, propertyId, adminId) => {
 };
 var rejectAdditionalProperty = async (serviceType, propertyId, reason, adminId) => {
   try {
-    if (!mongoose49.Types.ObjectId.isValid(propertyId)) {
+    if (!mongoose51.Types.ObjectId.isValid(propertyId)) {
       throw new Error("Invalid property ID");
     }
-    const Model44 = SERVICE_MODELS4[serviceType];
-    if (!Model44) throw new Error("Invalid service type");
-    const property = await Model44.findById(propertyId);
+    const Model46 = SERVICE_MODELS4[serviceType];
+    if (!Model46) throw new Error("Invalid service type");
+    const property = await Model46.findById(propertyId);
     if (!property) throw new Error("Property not found");
     property.verificationStatus = "rejected";
     property.isActive = false;
@@ -20460,14 +20685,14 @@ var VendorPropertyController = class {
 var vendorPropertyController = new VendorPropertyController();
 
 // src/modules/vendorProperty/propertyTransfer.service.ts
-import mongoose51 from "mongoose";
+import mongoose53 from "mongoose";
 
 // src/modules/vendorProperty/propertyTransfer.model.ts
-import mongoose50, { Schema as Schema29 } from "mongoose";
-var propertyTransferRequestSchema = new Schema29(
+import mongoose52, { Schema as Schema30 } from "mongoose";
+var propertyTransferRequestSchema = new Schema30(
   {
     propertyId: {
-      type: Schema29.Types.ObjectId,
+      type: Schema30.Types.ObjectId,
       required: true,
       index: true
     },
@@ -20483,24 +20708,24 @@ var propertyTransferRequestSchema = new Schema29(
       index: true
     },
     senderVendorId: {
-      type: Schema29.Types.ObjectId,
+      type: Schema30.Types.ObjectId,
       ref: "Vendor",
       required: true,
       index: true
     },
     senderUserId: {
-      type: Schema29.Types.ObjectId,
+      type: Schema30.Types.ObjectId,
       ref: "User",
       required: true
     },
     receiverVendorId: {
-      type: Schema29.Types.ObjectId,
+      type: Schema30.Types.ObjectId,
       ref: "Vendor",
       required: true,
       index: true
     },
     receiverUserId: {
-      type: Schema29.Types.ObjectId,
+      type: Schema30.Types.ObjectId,
       ref: "User",
       required: true
     },
@@ -20528,7 +20753,7 @@ var propertyTransferRequestSchema = new Schema29(
       default: ""
     },
     reviewedBy: {
-      type: Schema29.Types.ObjectId,
+      type: Schema30.Types.ObjectId,
       ref: "User"
     },
     reviewedAt: {
@@ -20542,7 +20767,7 @@ var propertyTransferRequestSchema = new Schema29(
 propertyTransferRequestSchema.index({ propertyId: 1, status: 1 });
 propertyTransferRequestSchema.index({ senderVendorId: 1, status: 1 });
 propertyTransferRequestSchema.index({ receiverVendorId: 1, status: 1 });
-var PropertyTransferRequest = mongoose50.model(
+var PropertyTransferRequest = mongoose52.model(
   "PropertyTransferRequest",
   propertyTransferRequestSchema
 );
@@ -20562,7 +20787,7 @@ var SERVICE_MODELS5 = {
 var MAX_PROPERTIES2 = 50;
 var createTransferRequest = async (userId, propertyId, receiverEmail, reason = "") => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(propertyId)) {
+    if (!mongoose53.Types.ObjectId.isValid(propertyId)) {
       throw new Error("Invalid property ID");
     }
     const trimmedEmail = (receiverEmail || "").trim().toLowerCase();
@@ -20728,7 +20953,7 @@ var getAdminTransferRequests = async (query = {}) => {
 };
 var approveTransferRequest = async (requestId, adminId, adminRemark = "") => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(requestId)) {
+    if (!mongoose53.Types.ObjectId.isValid(requestId)) {
       throw new Error("Invalid request ID");
     }
     const request = await propertyTransfer_model_default.findById(requestId);
@@ -20808,7 +21033,7 @@ var approveTransferRequest = async (requestId, adminId, adminRemark = "") => {
 };
 var rejectTransferRequest = async (requestId, adminId, adminRemark = "") => {
   try {
-    if (!mongoose51.Types.ObjectId.isValid(requestId)) {
+    if (!mongoose53.Types.ObjectId.isValid(requestId)) {
       throw new Error("Invalid request ID");
     }
     const request = await propertyTransfer_model_default.findById(requestId);
@@ -21016,16 +21241,16 @@ import { Router as Router31 } from "express";
 
 // src/modules/admin/property/property.service.ts
 init_vendor_model();
-import mongoose53 from "mongoose";
+import mongoose55 from "mongoose";
 import crypto7 from "crypto";
 init_tourService_model();
 
 // src/modules/admin/property/deletedProperty.model.ts
-import mongoose52, { Schema as Schema30 } from "mongoose";
-var deletedPropertySchema = new Schema30(
+import mongoose54, { Schema as Schema31 } from "mongoose";
+var deletedPropertySchema = new Schema31(
   {
     originalVendorId: {
-      type: Schema30.Types.ObjectId,
+      type: Schema31.Types.ObjectId,
       index: true
     },
     propertyId: {
@@ -21075,7 +21300,7 @@ var deletedPropertySchema = new Schema30(
       trim: true
     },
     deletedBy: {
-      type: Schema30.Types.ObjectId,
+      type: Schema31.Types.ObjectId,
       ref: "User"
     },
     deletedAt: {
@@ -21089,7 +21314,7 @@ var deletedPropertySchema = new Schema30(
   }
 );
 deletedPropertySchema.index({ deletedAt: -1 });
-var DeletedProperty = mongoose52.model("DeletedProperty", deletedPropertySchema);
+var DeletedProperty = mongoose54.model("DeletedProperty", deletedPropertySchema);
 var deletedProperty_model_default = DeletedProperty;
 
 // src/modules/admin/property/property.service.ts
@@ -21335,7 +21560,7 @@ var getAllProperties = async (query) => {
 };
 var getPropertyDetail = async (vendorId, propertyId) => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose55.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -21351,7 +21576,7 @@ var getPropertyDetail = async (vendorId, propertyId) => {
     const ServiceModel = vendor.serviceType ? serviceModelMap[vendor.serviceType] : null;
     if (ServiceModel) {
       allProperties = await ServiceModel.find({ vendorId }).sort({ createdAt: -1 }).lean();
-      if (propertyId && mongoose53.Types.ObjectId.isValid(propertyId)) {
+      if (propertyId && mongoose55.Types.ObjectId.isValid(propertyId)) {
         business = allProperties.find(
           (p) => p._id.toString() === propertyId.toString()
         ) || null;
@@ -21459,7 +21684,7 @@ var getPropertyDetail = async (vendorId, propertyId) => {
 };
 var approveVendor = async (vendorId, adminId) => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose55.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -21555,7 +21780,7 @@ var updateBusinessRank = async (serviceType, businessId, rank) => {
     if (!validRanks.includes(rank)) {
       throw new Error("Invalid rank value");
     }
-    if (!mongoose53.Types.ObjectId.isValid(businessId)) {
+    if (!mongoose55.Types.ObjectId.isValid(businessId)) {
       throw new Error("Invalid business ID");
     }
     const BusinessModel = serviceModelMap[serviceType];
@@ -21585,17 +21810,17 @@ var updatePropertyImages = async (identifier, payload) => {
     if (!Array.isArray(images)) {
       throw new Error("Images array is required");
     }
-    if (!mongoose53.Types.ObjectId.isValid(identifier)) {
+    if (!mongoose55.Types.ObjectId.isValid(identifier)) {
       throw new Error("Invalid ID provided");
     }
     let targetBusiness = null;
     let resolvedServiceType = serviceType || "hotel";
-    if (propertyId && mongoose53.Types.ObjectId.isValid(propertyId)) {
+    if (propertyId && mongoose55.Types.ObjectId.isValid(propertyId)) {
       const TargetModel = serviceModelMap[resolvedServiceType] || hotel_model_default;
       targetBusiness = await TargetModel.findById(propertyId);
       if (!targetBusiness) {
-        for (const [sType, Model44] of Object.entries(serviceModelMap)) {
-          const found = await Model44.findById(propertyId);
+        for (const [sType, Model46] of Object.entries(serviceModelMap)) {
+          const found = await Model46.findById(propertyId);
           if (found) {
             targetBusiness = found;
             resolvedServiceType = sType;
@@ -21608,8 +21833,8 @@ var updatePropertyImages = async (identifier, payload) => {
       const DirectModel = serviceModelMap[resolvedServiceType] || hotel_model_default;
       targetBusiness = await DirectModel.findById(identifier);
       if (!targetBusiness) {
-        for (const [sType, Model44] of Object.entries(serviceModelMap)) {
-          const found = await Model44.findById(identifier);
+        for (const [sType, Model46] of Object.entries(serviceModelMap)) {
+          const found = await Model46.findById(identifier);
           if (found) {
             targetBusiness = found;
             resolvedServiceType = sType;
@@ -21661,7 +21886,7 @@ var updatePropertyImages = async (identifier, payload) => {
 };
 var markIssue = async (vendorId, step, reason, adminId) => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose55.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     if (![2, 3, 4].includes(step)) {
@@ -21698,7 +21923,7 @@ var markIssue = async (vendorId, step, reason, adminId) => {
 };
 var verifySection = async (vendorId, step, adminId) => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose55.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     if (![2, 3, 4].includes(step)) {
@@ -21763,7 +21988,7 @@ var verifySection = async (vendorId, step, adminId) => {
 };
 var rejectVendor = async (vendorId, body, adminId) => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose55.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -21804,7 +22029,7 @@ var rejectVendor = async (vendorId, body, adminId) => {
 };
 var getPropertyListings = async (vendorId, propertyId) => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose55.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -21823,7 +22048,7 @@ var getPropertyListings = async (vendorId, propertyId) => {
       };
     }
     let business = null;
-    if (propertyId && mongoose53.Types.ObjectId.isValid(propertyId)) {
+    if (propertyId && mongoose55.Types.ObjectId.isValid(propertyId)) {
       business = await BusinessModel.findOne({ _id: propertyId, vendorId }).lean();
     }
     if (!business && vendor.activePropertyId) {
@@ -21903,7 +22128,7 @@ var getPropertyListings = async (vendorId, propertyId) => {
 };
 var blockVendor = async (vendorId, adminId, reason = "") => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose55.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -21987,7 +22212,7 @@ var blockVendor = async (vendorId, adminId, reason = "") => {
 };
 var unblockVendor = async (vendorId, adminId) => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose55.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -22071,7 +22296,7 @@ var unblockVendor = async (vendorId, adminId) => {
 };
 var deleteProperty = async (vendorId, adminId = null, reason = "") => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(vendorId)) {
+    if (!mongoose55.Types.ObjectId.isValid(vendorId)) {
       throw new Error("Invalid vendor ID");
     }
     const vendor = await vendor_model_default.findById(vendorId);
@@ -22209,7 +22434,7 @@ var cleanAllDeletedProperties = async () => {
 };
 var deleteDeletedPropertyRecord = async (id) => {
   try {
-    if (!mongoose53.Types.ObjectId.isValid(id)) {
+    if (!mongoose55.Types.ObjectId.isValid(id)) {
       throw new Error("Invalid record ID");
     }
     await deletedProperty_model_default.findByIdAndDelete(id);
@@ -22660,7 +22885,7 @@ var property_routes_default2 = router31;
 import { Router as Router32 } from "express";
 
 // src/modules/admin/user/user.service.ts
-import mongoose54 from "mongoose";
+import mongoose56 from "mongoose";
 init_booking_model();
 init_booking_model2();
 var getAllUsers = async (query) => {
@@ -22821,7 +23046,7 @@ var getUserBookings2 = async (userId, query) => {
     const hotelPipeline = [
       {
         $match: {
-          userId: new mongoose54.Types.ObjectId(userId)
+          userId: new mongoose56.Types.ObjectId(userId)
         }
       },
       // HOTEL
@@ -22868,7 +23093,7 @@ var getUserBookings2 = async (userId, query) => {
     const genericPipeline = [
       {
         $match: {
-          userId: new mongoose54.Types.ObjectId(userId)
+          userId: new mongoose56.Types.ObjectId(userId)
         }
       },
       {
@@ -22910,14 +23135,14 @@ var getUserBookings2 = async (userId, query) => {
       skip + Number(limit)
     );
     let userDoc = null;
-    if (mongoose54.isValidObjectId(userId)) {
+    if (mongoose56.isValidObjectId(userId)) {
       userDoc = await auth_model_default.findById(userId).select("firstName lastName email phoneNumber role isActive avatar createdAt");
     }
-    if (!userDoc && mongoose54.connection.db) {
-      userDoc = await mongoose54.connection.db.collection("user").findOne({
+    if (!userDoc && mongoose56.connection.db) {
+      userDoc = await mongoose56.connection.db.collection("user").findOne({
         $or: [
           { id: userId },
-          ...mongoose54.isValidObjectId(userId) ? [{ _id: new mongoose54.Types.ObjectId(userId) }] : []
+          ...mongoose56.isValidObjectId(userId) ? [{ _id: new mongoose56.Types.ObjectId(userId) }] : []
         ]
       });
     }
@@ -22939,8 +23164,8 @@ var getBookingDetail2 = async (userId, bookingId) => {
     const hotelPipeline = [
       {
         $match: {
-          _id: new mongoose54.Types.ObjectId(bookingId),
-          userId: new mongoose54.Types.ObjectId(userId)
+          _id: new mongoose56.Types.ObjectId(bookingId),
+          userId: new mongoose56.Types.ObjectId(userId)
         }
       },
       // HOTEL
@@ -23084,8 +23309,8 @@ var getBookingDetail2 = async (userId, bookingId) => {
     const genericPipeline = [
       {
         $match: {
-          _id: new mongoose54.Types.ObjectId(bookingId),
-          userId: new mongoose54.Types.ObjectId(userId)
+          _id: new mongoose56.Types.ObjectId(bookingId),
+          userId: new mongoose56.Types.ObjectId(userId)
         }
       },
       // VENDOR
@@ -23218,7 +23443,7 @@ var updateUserStatus = async (userId, body) => {
     if (typeof isActive !== "boolean") {
       throw new Error("isActive must be true or false");
     }
-    if (!mongoose54.Types.ObjectId.isValid(userId)) {
+    if (!mongoose56.Types.ObjectId.isValid(userId)) {
       throw new Error("Invalid user ID format");
     }
     const existingUser = await auth_model_default.findOne({
@@ -23270,14 +23495,14 @@ var updateUserStatus = async (userId, body) => {
 };
 var getUserById = async (userId) => {
   let userDoc = null;
-  if (mongoose54.isValidObjectId(userId)) {
+  if (mongoose56.isValidObjectId(userId)) {
     userDoc = await auth_model_default.findById(userId).select("-password");
   }
-  if (!userDoc && mongoose54.connection.db) {
-    userDoc = await mongoose54.connection.db.collection("user").findOne({
+  if (!userDoc && mongoose56.connection.db) {
+    userDoc = await mongoose56.connection.db.collection("user").findOne({
       $or: [
         { id: userId },
-        ...mongoose54.isValidObjectId(userId) ? [{ _id: new mongoose54.Types.ObjectId(userId) }] : []
+        ...mongoose56.isValidObjectId(userId) ? [{ _id: new mongoose56.Types.ObjectId(userId) }] : []
       ]
     });
   }
@@ -23419,7 +23644,7 @@ import { Router as Router33 } from "express";
 // src/modules/admin/booking/booking.service.ts
 init_booking_model();
 init_booking_model2();
-import mongoose55 from "mongoose";
+import mongoose57 from "mongoose";
 var getBookingStats = async () => {
   try {
     const todayStart = /* @__PURE__ */ new Date();
@@ -23737,10 +23962,10 @@ var getAllBookings = async (query) => {
 };
 var getBookingDetail3 = async (bookingId) => {
   try {
-    if (!mongoose55.Types.ObjectId.isValid(bookingId)) {
+    if (!mongoose57.Types.ObjectId.isValid(bookingId)) {
       throw new Error("Invalid booking ID");
     }
-    const objectId = new mongoose55.Types.ObjectId(bookingId);
+    const objectId = new mongoose57.Types.ObjectId(bookingId);
     const hotelBooking = await booking_model_default.aggregate([
       { $match: { _id: objectId } },
       {
@@ -24440,7 +24665,7 @@ init_payment_model2();
 init_booking_model();
 init_booking_model2();
 init_availability_model();
-import mongoose56 from "mongoose";
+import mongoose58 from "mongoose";
 var getAllPayments = async (query) => {
   try {
     const {
@@ -24764,7 +24989,7 @@ var getPaymentDetail = async (paymentId) => {
     const hotelPipeline = [
       {
         $match: {
-          _id: new mongoose56.Types.ObjectId(paymentId)
+          _id: new mongoose58.Types.ObjectId(paymentId)
         }
       },
       // BOOKING
@@ -24901,7 +25126,7 @@ var getPaymentDetail = async (paymentId) => {
     const genericPipeline = [
       {
         $match: {
-          _id: new mongoose56.Types.ObjectId(paymentId)
+          _id: new mongoose58.Types.ObjectId(paymentId)
         }
       },
       // BOOKING
@@ -25760,7 +25985,7 @@ var getRefundRequests = async (query) => {
   }
 };
 var handleRefund = async (paymentId, action) => {
-  const session = await mongoose56.startSession();
+  const session = await mongoose58.startSession();
   session.startTransaction();
   try {
     if (!["approve", "reject"].includes(action)) {
@@ -26866,7 +27091,7 @@ var dashboard_routes_default2 = router37;
 import { Router as Router38 } from "express";
 
 // src/modules/admin/tax/tax.controller.ts
-import mongoose57 from "mongoose";
+import mongoose59 from "mongoose";
 
 // src/modules/admin/tax/tax.service.ts
 var setTax = async (userId, taxPercentage) => {
@@ -26909,7 +27134,7 @@ async function verifyAdminPassword(userId, candidatePassword) {
     isMatch = await user.comparePassword(candidatePassword);
   }
   if (!isMatch) {
-    const db2 = mongoose57.connection.db;
+    const db2 = mongoose59.connection.db;
     if (db2) {
       const account = await db2.collection("account").findOne({
         $or: [
@@ -27040,7 +27265,7 @@ var tax_routes_default = router38;
 import { Router as Router39 } from "express";
 
 // src/modules/admin/account-deactivate/account.service.ts
-import mongoose58 from "mongoose";
+import mongoose60 from "mongoose";
 init_booking_model();
 init_booking_model2();
 init_logger();
@@ -27153,10 +27378,10 @@ var getDeleteRequests = async (query) => {
   }
 };
 var approveDeleteRequest = async (userId) => {
-  const session = await mongoose58.startSession();
+  const session = await mongoose60.startSession();
   try {
     session.startTransaction();
-    if (!mongoose58.Types.ObjectId.isValid(userId)) {
+    if (!mongoose60.Types.ObjectId.isValid(userId)) {
       throw new Error("Invalid user ID format");
     }
     const user = await auth_model_default.findOne({
@@ -27228,7 +27453,7 @@ var approveDeleteRequest = async (userId) => {
 };
 var rejectDeleteRequest = async (userId) => {
   try {
-    if (!mongoose58.Types.ObjectId.isValid(userId)) {
+    if (!mongoose60.Types.ObjectId.isValid(userId)) {
       throw new Error("Invalid user ID format");
     }
     const user = await auth_model_default.findOne({
@@ -27783,12 +28008,12 @@ var vendorProperty_routes_default = router41;
 import { Router as Router42 } from "express";
 
 // src/modules/admin/session/session.service.ts
-import mongoose60 from "mongoose";
+import mongoose62 from "mongoose";
 import { UAParser } from "ua-parser-js";
 
 // src/modules/auth/session.model.ts
-import mongoose59, { Schema as Schema31 } from "mongoose";
-var sessionSchema = new Schema31(
+import mongoose61, { Schema as Schema32 } from "mongoose";
+var sessionSchema = new Schema32(
   {
     id: { type: String, required: false },
     expiresAt: { type: Date, required: true, index: true },
@@ -27796,7 +28021,7 @@ var sessionSchema = new Schema31(
     ipAddress: { type: String, required: false },
     userAgent: { type: String, required: false },
     userId: {
-      type: Schema31.Types.Mixed,
+      type: Schema32.Types.Mixed,
       required: true,
       index: true,
       ref: "User"
@@ -27808,7 +28033,7 @@ var sessionSchema = new Schema31(
     // Exactly matches Better Auth collection
   }
 );
-var Session = mongoose59.models.Session || mongoose59.model("Session", sessionSchema);
+var Session = mongoose61.models.Session || mongoose61.model("Session", sessionSchema);
 var session_model_default = Session;
 
 // src/modules/admin/session/session.service.ts
@@ -27853,16 +28078,16 @@ function parseUserAgent(uaString) {
 }
 var SessionService = class {
   getSessionCollection() {
-    if (!mongoose60.connection.db) {
+    if (!mongoose62.connection.db) {
       throw new Error("Database not connected");
     }
-    return mongoose60.connection.db.collection("session");
+    return mongoose62.connection.db.collection("session");
   }
   getUserCollection() {
-    if (!mongoose60.connection.db) {
+    if (!mongoose62.connection.db) {
       throw new Error("Database not connected");
     }
-    return mongoose60.connection.db.collection("user");
+    return mongoose62.connection.db.collection("user");
   }
   /**
    * Get all active sessions across all users & vendors with pagination, search, and device parsing
@@ -27907,7 +28132,7 @@ var SessionService = class {
           { userId: { $in: matchedUserIds } },
           {
             userId: {
-              $in: matchedUserIds.filter((id) => mongoose60.isValidObjectId(id)).map((id) => new mongoose60.Types.ObjectId(id))
+              $in: matchedUserIds.filter((id) => mongoose62.isValidObjectId(id)).map((id) => new mongoose62.Types.ObjectId(id))
             }
           }
         );
@@ -27930,7 +28155,7 @@ var SessionService = class {
     const rawSessions = await session_model_default.find(query).sort({ updatedAt: -1, createdAt: -1 }).skip(skip).limit(limit).lean();
     const userIds = [...new Set(rawSessions.map((s) => s.userId?.toString()).filter(Boolean))];
     const mongooseUsers = await auth_model_default.find({
-      _id: { $in: userIds.filter((id) => mongoose60.isValidObjectId(id)) }
+      _id: { $in: userIds.filter((id) => mongoose62.isValidObjectId(id)) }
     }).select("firstName lastName email role avatar phoneNumber");
     const userMap = /* @__PURE__ */ new Map();
     for (const u of mongooseUsers) {
@@ -27950,7 +28175,7 @@ var SessionService = class {
       const betterAuthUsers = await this.getUserCollection().find({
         $or: [
           { id: { $in: missingUserIds } },
-          { _id: { $in: missingUserIds.map((id) => mongoose60.isValidObjectId(id) ? new mongoose60.Types.ObjectId(id) : id) } }
+          { _id: { $in: missingUserIds.map((id) => mongoose62.isValidObjectId(id) ? new mongoose62.Types.ObjectId(id) : id) } }
         ]
       }).toArray();
       for (const bu of betterAuthUsers) {
@@ -28015,8 +28240,8 @@ var SessionService = class {
       expiresAt: { $gt: now }
     };
     const orQuery = [{ userId }];
-    if (mongoose60.isValidObjectId(userId)) {
-      orQuery.push({ userId: new mongoose60.Types.ObjectId(userId) });
+    if (mongoose62.isValidObjectId(userId)) {
+      orQuery.push({ userId: new mongoose62.Types.ObjectId(userId) });
     }
     const sessions = await session_model_default.find({
       $or: orQuery,
@@ -28042,8 +28267,8 @@ var SessionService = class {
    */
   async revokeSession(sessionId) {
     const orClauses = [{ id: sessionId }, { token: sessionId }];
-    if (mongoose60.isValidObjectId(sessionId)) {
-      orClauses.push({ _id: new mongoose60.Types.ObjectId(sessionId) });
+    if (mongoose62.isValidObjectId(sessionId)) {
+      orClauses.push({ _id: new mongoose62.Types.ObjectId(sessionId) });
     }
     const result = await session_model_default.deleteOne({ $or: orClauses });
     return result.deletedCount > 0;
@@ -28053,8 +28278,8 @@ var SessionService = class {
    */
   async revokeOtherSessions(userId, currentToken) {
     const orClauses = [{ userId }];
-    if (mongoose60.isValidObjectId(userId)) {
-      orClauses.push({ userId: new mongoose60.Types.ObjectId(userId) });
+    if (mongoose62.isValidObjectId(userId)) {
+      orClauses.push({ userId: new mongoose62.Types.ObjectId(userId) });
     }
     const query = {
       $or: orClauses
@@ -28070,8 +28295,8 @@ var SessionService = class {
    */
   async revokeAllUserSessions(userId) {
     const orClauses = [{ userId }];
-    if (mongoose60.isValidObjectId(userId)) {
-      orClauses.push({ userId: new mongoose60.Types.ObjectId(userId) });
+    if (mongoose62.isValidObjectId(userId)) {
+      orClauses.push({ userId: new mongoose62.Types.ObjectId(userId) });
     }
     const result = await session_model_default.deleteMany({ $or: orClauses });
     return result.deletedCount;
@@ -28518,13 +28743,13 @@ var popularSection_routes_default = router43;
 import { Router as Router44 } from "express";
 
 // src/modules/homeDiscovery/homeDiscovery.service.ts
-import mongoose63 from "mongoose";
+import mongoose65 from "mongoose";
 init_review_model();
 init_tourService_model();
 
 // src/modules/homeDiscovery/homeDestination.model.ts
-import mongoose61, { Schema as Schema32 } from "mongoose";
-var homeDestinationSchema = new Schema32(
+import mongoose63, { Schema as Schema33 } from "mongoose";
+var homeDestinationSchema = new Schema33(
   {
     name: {
       type: String,
@@ -28571,15 +28796,15 @@ var homeDestinationSchema = new Schema32(
   { timestamps: true }
 );
 homeDestinationSchema.index({ isActive: 1, order: 1 });
-var HomeDestination = mongoose61.models.HomeDestination || mongoose61.model("HomeDestination", homeDestinationSchema);
+var HomeDestination = mongoose63.models.HomeDestination || mongoose63.model("HomeDestination", homeDestinationSchema);
 var homeDestination_model_default = HomeDestination;
 
 // src/modules/homeDiscovery/homeSection.model.ts
-import mongoose62, { Schema as Schema33 } from "mongoose";
-var pinnedItemSchema = new Schema33(
+import mongoose64, { Schema as Schema34 } from "mongoose";
+var pinnedItemSchema = new Schema34(
   {
     itemId: {
-      type: Schema33.Types.ObjectId,
+      type: Schema34.Types.ObjectId,
       required: true
     },
     itemType: {
@@ -28594,7 +28819,7 @@ var pinnedItemSchema = new Schema33(
   },
   { _id: false }
 );
-var homeSectionSchema = new Schema33(
+var homeSectionSchema = new Schema34(
   {
     key: {
       type: String,
@@ -28661,7 +28886,7 @@ var homeSectionSchema = new Schema33(
   { timestamps: true }
 );
 homeSectionSchema.index({ isActive: 1, order: 1 });
-var HomeSection = mongoose62.models.HomeSection || mongoose62.model("HomeSection", homeSectionSchema);
+var HomeSection = mongoose64.models.HomeSection || mongoose64.model("HomeSection", homeSectionSchema);
 var homeSection_model_default = HomeSection;
 
 // src/modules/homeDiscovery/homeDiscovery.service.ts
@@ -29137,7 +29362,7 @@ var HomeDiscoveryService = class {
         const hotelsWithRooms = await roomType_model_default.distinct("hotelId", {
           isActive: true
         });
-        const hotelExclude = Array.from(seenKeys).filter((k) => k.startsWith("hotel:")).map((k) => new mongoose63.Types.ObjectId(k.split(":")[1]));
+        const hotelExclude = Array.from(seenKeys).filter((k) => k.startsWith("hotel:")).map((k) => new mongoose65.Types.ObjectId(k.split(":")[1]));
         const fallbackHotels = await hotel_model_default.find({
           _id: { $in: hotelsWithRooms, $nin: hotelExclude },
           isActive: true,
@@ -29161,7 +29386,7 @@ var HomeDiscoveryService = class {
         const companiesWithTours = await tourService_model_default.distinct("tour", {
           isActive: true
         });
-        const tourExclude = Array.from(seenKeys).filter((k) => k.startsWith("tour:")).map((k) => new mongoose63.Types.ObjectId(k.split(":")[1]));
+        const tourExclude = Array.from(seenKeys).filter((k) => k.startsWith("tour:")).map((k) => new mongoose65.Types.ObjectId(k.split(":")[1]));
         const fallbackTours = await tour_model_default.find({
           _id: { $in: companiesWithTours, $nin: tourExclude },
           isActive: true,
@@ -29344,7 +29569,7 @@ var HomeDiscoveryService = class {
     const existing = await homeSection_model_default.findOne({ key: key2 }).select("_id").lean();
     if (existing) key2 = `${key2}-${Date.now().toString().slice(-4)}`;
     const normalizedItems = Array.isArray(data.items) ? data.items.filter((p) => p && p.itemId && (p.itemType === "hotel" || p.itemType === "tour")).map((p, idx) => ({
-      itemId: new mongoose63.Types.ObjectId(p.itemId),
+      itemId: new mongoose65.Types.ObjectId(p.itemId),
       itemType: p.itemType,
       order: typeof p.order === "number" ? p.order : idx
     })) : [];
@@ -29381,7 +29606,7 @@ var HomeDiscoveryService = class {
     if (data.isActive !== void 0) update.isActive = Boolean(data.isActive);
     if (Array.isArray(data.items)) {
       update.items = data.items.filter((p) => p && p.itemId && (p.itemType === "hotel" || p.itemType === "tour")).map((p, idx) => ({
-        itemId: new mongoose63.Types.ObjectId(p.itemId),
+        itemId: new mongoose65.Types.ObjectId(p.itemId),
         itemType: p.itemType,
         order: typeof p.order === "number" ? p.order : idx
       }));
@@ -29793,12 +30018,241 @@ homeDiscoveryAdminRouter.put("/sections/:id", homeDiscovery_controller_default.u
 homeDiscoveryAdminRouter.patch("/sections/:id/toggle-active", homeDiscovery_controller_default.toggleSectionActive);
 homeDiscoveryAdminRouter.delete("/sections/:id", homeDiscovery_controller_default.deleteSection);
 
-// src/modules/blog/routes/blog.public.routes.ts
+// src/modules/newsletter/newsletter.routes.ts
 import { Router as Router45 } from "express";
 
+// src/modules/newsletter/newsletter.controller.ts
+import mongoose67 from "mongoose";
+
+// src/modules/newsletter/newsletter.model.ts
+import mongoose66, { Schema as Schema35 } from "mongoose";
+var newsletterSubscriberSchema = new Schema35(
+  {
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      index: true
+    },
+    status: {
+      type: String,
+      enum: ["subscribed", "unsubscribed"],
+      default: "subscribed",
+      index: true
+    },
+    source: {
+      type: String,
+      default: "footer",
+      trim: true
+    },
+    subscribedAt: {
+      type: Date,
+      default: Date.now
+    },
+    unsubscribedAt: {
+      type: Date,
+      default: null
+    }
+  },
+  {
+    timestamps: true,
+    collection: "newsletter_subscribers"
+  }
+);
+var NewsletterSubscriber = mongoose66.models.NewsletterSubscriber || mongoose66.model(
+  "NewsletterSubscriber",
+  newsletterSubscriberSchema
+);
+var newsletter_model_default = NewsletterSubscriber;
+
+// src/modules/newsletter/newsletter.service.ts
+var EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+var isValidEmail = (email) => EMAIL_REGEX.test(email.trim());
+var NewsletterService = class {
+  async subscribe(rawEmail, source = "footer") {
+    const email = String(rawEmail || "").trim().toLowerCase();
+    if (!isValidEmail(email)) {
+      const err = new Error("Please enter a valid email address.");
+      err.statusCode = 400;
+      throw err;
+    }
+    const existing = await newsletter_model_default.findOne({ email });
+    if (existing) {
+      if (existing.status === "unsubscribed") {
+        existing.status = "subscribed";
+        existing.subscribedAt = /* @__PURE__ */ new Date();
+        existing.unsubscribedAt = null;
+        existing.source = source || existing.source;
+        await existing.save();
+        return { subscriber: existing, alreadySubscribed: false, resubscribed: true };
+      }
+      return { subscriber: existing, alreadySubscribed: true, resubscribed: false };
+    }
+    const subscriber = await newsletter_model_default.create({
+      email,
+      status: "subscribed",
+      source: source || "footer",
+      subscribedAt: /* @__PURE__ */ new Date()
+    });
+    return { subscriber, alreadySubscribed: false, resubscribed: false };
+  }
+  async listAdmin({
+    page = 1,
+    limit = 20,
+    search = "",
+    status = "all"
+  }) {
+    const safePage = Math.max(1, Number(page) || 1);
+    const safeLimit = Math.min(100, Math.max(1, Number(limit) || 20));
+    const filter = {};
+    if (status === "subscribed" || status === "unsubscribed") {
+      filter.status = status;
+    }
+    if (search && search.trim()) {
+      filter.email = { $regex: search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+    }
+    const [items, total, totalAll, totalSubscribed, totalUnsubscribed] = await Promise.all([
+      newsletter_model_default.find(filter).sort({ subscribedAt: -1, createdAt: -1 }).skip((safePage - 1) * safeLimit).limit(safeLimit).lean(),
+      newsletter_model_default.countDocuments(filter),
+      newsletter_model_default.countDocuments({}),
+      newsletter_model_default.countDocuments({ status: "subscribed" }),
+      newsletter_model_default.countDocuments({ status: "unsubscribed" })
+    ]);
+    const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+    return {
+      items,
+      pagination: {
+        page: safePage,
+        limit: safeLimit,
+        total,
+        totalPages,
+        hasMore: safePage < totalPages
+      },
+      stats: {
+        total: totalAll,
+        subscribed: totalSubscribed,
+        unsubscribed: totalUnsubscribed
+      }
+    };
+  }
+  async updateStatus(id, status) {
+    const update = { status };
+    if (status === "unsubscribed") {
+      update.unsubscribedAt = /* @__PURE__ */ new Date();
+    } else {
+      update.subscribedAt = /* @__PURE__ */ new Date();
+      update.unsubscribedAt = null;
+    }
+    return newsletter_model_default.findByIdAndUpdate(id, { $set: update }, { new: true }).lean();
+  }
+  async deleteSubscriber(id) {
+    return newsletter_model_default.findByIdAndDelete(id).lean();
+  }
+};
+var newsletterService = new NewsletterService();
+var newsletter_service_default = newsletterService;
+
+// src/modules/newsletter/newsletter.controller.ts
+init_logger();
+var NewsletterController = class {
+  async subscribe(req, res, next) {
+    try {
+      const { email, source } = req.body || {};
+      const result = await newsletter_service_default.subscribe(email, source || "footer");
+      res.status(result.alreadySubscribed ? 200 : 201).json({
+        success: true,
+        alreadySubscribed: result.alreadySubscribed,
+        resubscribed: result.resubscribed,
+        message: result.alreadySubscribed ? "You're already subscribed to Trivllo travel deals!" : result.resubscribed ? "Welcome back! Your newsletter subscription is active again." : "Thank you! You've been subscribed for exclusive travel deals.",
+        data: {
+          email: result.subscriber.email,
+          status: result.subscriber.status,
+          subscribedAt: result.subscriber.subscribedAt
+        }
+      });
+    } catch (error) {
+      logger_default.error("Controller Error: newsletter.subscribe", error);
+      next(error);
+    }
+  }
+  async listAdmin(req, res, next) {
+    try {
+      const page = Number(req.query.page) || 1;
+      const limit = Number(req.query.limit) || 20;
+      const search = String(req.query.search || "");
+      const status = String(req.query.status || "all");
+      const data = await newsletter_service_default.listAdmin({ page, limit, search, status });
+      res.status(200).json({ success: true, ...data });
+    } catch (error) {
+      logger_default.error("Controller Error: newsletter.listAdmin", error);
+      next(error);
+    }
+  }
+  async updateStatus(req, res, next) {
+    try {
+      const id = String(req.params.id || "");
+      const { status } = req.body || {};
+      if (!mongoose67.isValidObjectId(id)) {
+        res.status(400).json({ success: false, message: "Invalid subscriber ID" });
+        return;
+      }
+      if (status !== "subscribed" && status !== "unsubscribed") {
+        res.status(400).json({
+          success: false,
+          message: "status must be 'subscribed' or 'unsubscribed'"
+        });
+        return;
+      }
+      const updated = await newsletter_service_default.updateStatus(id, status);
+      if (!updated) {
+        res.status(404).json({ success: false, message: "Subscriber not found" });
+        return;
+      }
+      res.status(200).json({ success: true, data: updated });
+    } catch (error) {
+      logger_default.error("Controller Error: newsletter.updateStatus", error);
+      next(error);
+    }
+  }
+  async remove(req, res, next) {
+    try {
+      const id = String(req.params.id || "");
+      if (!mongoose67.isValidObjectId(id)) {
+        res.status(400).json({ success: false, message: "Invalid subscriber ID" });
+        return;
+      }
+      const deleted = await newsletter_service_default.deleteSubscriber(id);
+      if (!deleted) {
+        res.status(404).json({ success: false, message: "Subscriber not found" });
+        return;
+      }
+      res.status(200).json({ success: true, message: "Subscriber removed" });
+    } catch (error) {
+      logger_default.error("Controller Error: newsletter.remove", error);
+      next(error);
+    }
+  }
+};
+var newsletterController = new NewsletterController();
+var newsletter_controller_default = newsletterController;
+
+// src/modules/newsletter/newsletter.routes.ts
+var newsletterPublicRouter = Router45();
+newsletterPublicRouter.post("/subscribe", newsletter_controller_default.subscribe);
+var newsletterAdminRouter = Router45();
+newsletterAdminRouter.use(betterAuthProtect, authorize("admin"));
+newsletterAdminRouter.get("/subscribers", newsletter_controller_default.listAdmin);
+newsletterAdminRouter.patch("/subscribers/:id", newsletter_controller_default.updateStatus);
+newsletterAdminRouter.delete("/subscribers/:id", newsletter_controller_default.remove);
+
+// src/modules/blog/routes/blog.public.routes.ts
+import { Router as Router46 } from "express";
+
 // src/modules/blog/models/post.model.ts
-import mongoose64, { Schema as Schema34 } from "mongoose";
-var blogSEOSchema = new Schema34(
+import mongoose68, { Schema as Schema36 } from "mongoose";
+var blogSEOSchema = new Schema36(
   {
     metaTitle: { type: String, trim: true, maxlength: 100 },
     metaDescription: { type: String, trim: true, maxlength: 250 },
@@ -29812,7 +30266,7 @@ var blogSEOSchema = new Schema34(
   },
   { _id: false }
 );
-var blogPostSchema = new Schema34(
+var blogPostSchema = new Schema36(
   {
     title: {
       type: String,
@@ -29847,7 +30301,7 @@ var blogPostSchema = new Schema34(
       maxlength: 200
     },
     authorId: {
-      type: Schema34.Types.ObjectId,
+      type: Schema36.Types.ObjectId,
       ref: "User",
       required: [true, "Author reference is required"],
       index: true
@@ -29884,13 +30338,13 @@ var blogPostSchema = new Schema34(
     },
     categories: [
       {
-        type: Schema34.Types.ObjectId,
+        type: Schema36.Types.ObjectId,
         ref: "BlogCategory"
       }
     ],
     tags: [
       {
-        type: Schema34.Types.ObjectId,
+        type: Schema36.Types.ObjectId,
         ref: "BlogTag"
       }
     ],
@@ -29929,12 +30383,12 @@ blogPostSchema.index({ authorId: 1, status: 1 });
 blogPostSchema.index({ categories: 1, status: 1 });
 blogPostSchema.index({ tags: 1, status: 1 });
 blogPostSchema.index({ title: "text", excerpt: "text", content: "text" });
-var BlogPost = mongoose64.models.BlogPost || mongoose64.model("BlogPost", blogPostSchema);
+var BlogPost = mongoose68.models.BlogPost || mongoose68.model("BlogPost", blogPostSchema);
 var post_model_default = BlogPost;
 
 // src/modules/blog/models/category.model.ts
-import mongoose65, { Schema as Schema35 } from "mongoose";
-var blogCategorySchema = new Schema35(
+import mongoose69, { Schema as Schema37 } from "mongoose";
+var blogCategorySchema = new Schema37(
   {
     name: {
       type: String,
@@ -29956,7 +30410,7 @@ var blogCategorySchema = new Schema35(
       maxlength: 500
     },
     parentId: {
-      type: Schema35.Types.ObjectId,
+      type: Schema37.Types.ObjectId,
       ref: "BlogCategory",
       default: null
     },
@@ -29971,12 +30425,12 @@ var blogCategorySchema = new Schema35(
   }
 );
 blogCategorySchema.index({ parentId: 1 });
-var BlogCategory = mongoose65.models.BlogCategory || mongoose65.model("BlogCategory", blogCategorySchema);
+var BlogCategory = mongoose69.models.BlogCategory || mongoose69.model("BlogCategory", blogCategorySchema);
 var category_model_default = BlogCategory;
 
 // src/modules/blog/models/tag.model.ts
-import mongoose66, { Schema as Schema36 } from "mongoose";
-var blogTagSchema = new Schema36(
+import mongoose70, { Schema as Schema38 } from "mongoose";
+var blogTagSchema = new Schema38(
   {
     name: {
       type: String,
@@ -29997,21 +30451,21 @@ var blogTagSchema = new Schema36(
     timestamps: true
   }
 );
-var BlogTag = mongoose66.models.BlogTag || mongoose66.model("BlogTag", blogTagSchema);
+var BlogTag = mongoose70.models.BlogTag || mongoose70.model("BlogTag", blogTagSchema);
 var tag_model_default = BlogTag;
 
 // src/modules/blog/models/revision.model.ts
-import mongoose67, { Schema as Schema37 } from "mongoose";
-var blogRevisionSchema = new Schema37(
+import mongoose71, { Schema as Schema39 } from "mongoose";
+var blogRevisionSchema = new Schema39(
   {
     postId: {
-      type: Schema37.Types.ObjectId,
+      type: Schema39.Types.ObjectId,
       ref: "BlogPost",
       required: true,
       index: true
     },
     editorId: {
-      type: Schema37.Types.ObjectId,
+      type: Schema39.Types.ObjectId,
       ref: "User",
       required: true
     },
@@ -30037,15 +30491,15 @@ var blogRevisionSchema = new Schema37(
   }
 );
 blogRevisionSchema.index({ postId: 1, revisionNumber: -1 });
-var BlogRevision = mongoose67.models.BlogRevision || mongoose67.model("BlogRevision", blogRevisionSchema);
+var BlogRevision = mongoose71.models.BlogRevision || mongoose71.model("BlogRevision", blogRevisionSchema);
 var revision_model_default = BlogRevision;
 
 // src/modules/blog/models/author.model.ts
-import mongoose68, { Schema as Schema38 } from "mongoose";
-var blogAuthorProfileSchema = new Schema38(
+import mongoose72, { Schema as Schema40 } from "mongoose";
+var blogAuthorProfileSchema = new Schema40(
   {
     userId: {
-      type: Schema38.Types.ObjectId,
+      type: Schema40.Types.ObjectId,
       ref: "User",
       required: true,
       unique: true,
@@ -30099,15 +30553,15 @@ var blogAuthorProfileSchema = new Schema38(
     timestamps: true
   }
 );
-var BlogAuthorProfile = mongoose68.models.BlogAuthorProfile || mongoose68.model(
+var BlogAuthorProfile = mongoose72.models.BlogAuthorProfile || mongoose72.model(
   "BlogAuthorProfile",
   blogAuthorProfileSchema
 );
 var author_model_default = BlogAuthorProfile;
 
 // src/modules/blog/models/redirect.model.ts
-import mongoose69, { Schema as Schema39 } from "mongoose";
-var blogRedirectSchema = new Schema39(
+import mongoose73, { Schema as Schema41 } from "mongoose";
+var blogRedirectSchema = new Schema41(
   {
     oldPath: {
       type: String,
@@ -30131,15 +30585,15 @@ var blogRedirectSchema = new Schema39(
     timestamps: true
   }
 );
-var BlogRedirect = mongoose69.models.BlogRedirect || mongoose69.model("BlogRedirect", blogRedirectSchema);
+var BlogRedirect = mongoose73.models.BlogRedirect || mongoose73.model("BlogRedirect", blogRedirectSchema);
 var redirect_model_default = BlogRedirect;
 
 // src/modules/blog/models/view.model.ts
-import mongoose70, { Schema as Schema40 } from "mongoose";
-var blogPostViewSchema = new Schema40(
+import mongoose74, { Schema as Schema42 } from "mongoose";
+var blogPostViewSchema = new Schema42(
   {
     postId: {
-      type: Schema40.Types.ObjectId,
+      type: Schema42.Types.ObjectId,
       ref: "BlogPost",
       required: true,
       index: true
@@ -30167,7 +30621,7 @@ var blogPostViewSchema = new Schema40(
   }
 );
 blogPostViewSchema.index({ postId: 1, viewedAt: -1 });
-var BlogPostView = mongoose70.models.BlogPostView || mongoose70.model("BlogPostView", blogPostViewSchema);
+var BlogPostView = mongoose74.models.BlogPostView || mongoose74.model("BlogPostView", blogPostViewSchema);
 var view_model_default = BlogPostView;
 
 // src/modules/blog/services/blog.service.ts
@@ -30644,8 +31098,8 @@ import nodemailer2 from "nodemailer";
 import jwt5 from "jsonwebtoken";
 
 // src/modules/blog/models/invitation.model.ts
-import mongoose71, { Schema as Schema41 } from "mongoose";
-var blogInvitationSchema = new Schema41(
+import mongoose75, { Schema as Schema43 } from "mongoose";
+var blogInvitationSchema = new Schema43(
   {
     email: {
       type: String,
@@ -30655,7 +31109,7 @@ var blogInvitationSchema = new Schema41(
       index: true
     },
     invitedBy: {
-      type: Schema41.Types.ObjectId,
+      type: Schema43.Types.ObjectId,
       ref: "User",
       required: true
     },
@@ -30686,11 +31140,11 @@ var blogInvitationSchema = new Schema41(
   }
 );
 blogInvitationSchema.index({ email: 1, expiresAt: 1 });
-var BlogInvitation = mongoose71.models.BlogInvitation || mongoose71.model("BlogInvitation", blogInvitationSchema);
+var BlogInvitation = mongoose75.models.BlogInvitation || mongoose75.model("BlogInvitation", blogInvitationSchema);
 var invitation_model_default = BlogInvitation;
 
 // src/modules/employee/employee.model.ts
-import mongoose72, { Schema as Schema42 } from "mongoose";
+import mongoose76, { Schema as Schema44 } from "mongoose";
 import bcrypt4 from "bcryptjs";
 var DEFAULT_ROLE_PERMISSIONS = {
   super_admin: {
@@ -30743,7 +31197,7 @@ var DEFAULT_ROLE_PERMISSIONS = {
     mediaLibrary: "hidden"
   }
 };
-var permissionsSchema = new Schema42(
+var permissionsSchema = new Schema44(
   {
     posts: {
       type: String,
@@ -30773,7 +31227,7 @@ var permissionsSchema = new Schema42(
   },
   { _id: false }
 );
-var employeeSchema = new Schema42(
+var employeeSchema = new Schema44(
   {
     employeeId: {
       type: String,
@@ -30832,11 +31286,11 @@ var employeeSchema = new Schema42(
       default: "invited"
     },
     authorProfile: {
-      type: Schema42.Types.ObjectId,
+      type: Schema44.Types.ObjectId,
       ref: "BlogAuthorProfile"
     },
     invitedBy: {
-      type: Schema42.Types.ObjectId,
+      type: Schema44.Types.ObjectId,
       ref: "Employee"
     },
     joinedAt: { type: Date },
@@ -30864,7 +31318,7 @@ employeeSchema.pre("save", async function() {
 employeeSchema.post("save", async function(doc) {
   if (doc?.password) {
     try {
-      const db2 = mongoose72.connection.db;
+      const db2 = mongoose76.connection.db;
       if (db2) {
         const empIdStr = doc._id.toString();
         await db2.collection("account").updateOne(
@@ -30917,7 +31371,7 @@ employeeSchema.methods.comparePassword = async function(candidatePassword) {
   if (!this.password) return false;
   return bcrypt4.compare(candidatePassword, this.password);
 };
-var Employee = mongoose72.models.Employee || mongoose72.model("Employee", employeeSchema);
+var Employee = mongoose76.models.Employee || mongoose76.model("Employee", employeeSchema);
 var employee_model_default = Employee;
 
 // src/modules/blog/services/invitation.service.ts
@@ -31280,7 +31734,7 @@ var acceptInvitation = async (req, res) => {
 };
 
 // src/modules/blog/routes/blog.public.routes.ts
-var router44 = Router45();
+var router44 = Router46();
 router44.get("/", getPublicPosts);
 router44.get("/categories", getPublicCategories);
 router44.get("/tags", getPublicTags);
@@ -31292,7 +31746,7 @@ router44.post("/:slug/view", recordPostView);
 var blog_public_routes_default = router44;
 
 // src/modules/blog/routes/blog.admin.routes.ts
-import { Router as Router46 } from "express";
+import { Router as Router47 } from "express";
 
 // src/modules/blog/controllers/blog.admin.controller.ts
 var getAdminPosts = async (req, res) => {
@@ -31655,7 +32109,7 @@ var checkArticleOwnership = async (req, res, next) => {
 };
 
 // src/modules/blog/routes/blog.admin.routes.ts
-var router45 = Router46();
+var router45 = Router47();
 router45.use(betterAuthProtect);
 router45.use(requireBlogRole("blog_author", "blog_editor", "seo_manager"));
 router45.get("/posts", getAdminPosts);
@@ -31718,11 +32172,11 @@ router45.get("/authors", listAuthors);
 var blog_admin_routes_default = router45;
 
 // src/modules/employee/employee.routes.ts
-import { Router as Router47 } from "express";
+import { Router as Router48 } from "express";
 
 // src/modules/employee/jobApplication.model.ts
-import mongoose73, { Schema as Schema43 } from "mongoose";
-var jobApplicationSchema = new Schema43(
+import mongoose77, { Schema as Schema45 } from "mongoose";
+var jobApplicationSchema = new Schema45(
   {
     name: {
       type: String,
@@ -31781,7 +32235,7 @@ var jobApplicationSchema = new Schema43(
       trim: true
     },
     reviewedBy: {
-      type: Schema43.Types.ObjectId,
+      type: Schema45.Types.ObjectId,
       ref: "Employee"
     }
   },
@@ -31790,7 +32244,7 @@ var jobApplicationSchema = new Schema43(
   }
 );
 jobApplicationSchema.index({ email: 1, roleApplied: 1 });
-var JobApplication = mongoose73.models.JobApplication || mongoose73.model("JobApplication", jobApplicationSchema);
+var JobApplication = mongoose77.models.JobApplication || mongoose77.model("JobApplication", jobApplicationSchema);
 var jobApplication_model_default = JobApplication;
 
 // src/modules/employee/employee.controller.ts
@@ -31974,7 +32428,7 @@ var listEmployees = async (_req, res) => {
 };
 
 // src/modules/employee/employee.routes.ts
-var router46 = Router47();
+var router46 = Router48();
 router46.post("/jobs/apply", applyJob);
 router46.post("/login", loginEmployee);
 router46.get("/me", betterAuthProtect, getEmployeeMe);
@@ -32133,6 +32587,8 @@ app.use("/api/v1/popular-sections", popularSection_routes_default);
 app.use("/api/v1/admin/popular-sections", popularSection_routes_default);
 app.use("/api/v1/home", homeDiscoveryPublicRouter);
 app.use("/api/v1/admin/home-discovery", homeDiscoveryAdminRouter);
+app.use("/api/v1/newsletter", newsletterPublicRouter);
+app.use("/api/v1/admin/newsletter", newsletterAdminRouter);
 app.use("/api/v1/blogs", blog_public_routes_default);
 app.use("/api/v1/admin/blogs", blog_admin_routes_default);
 app.use("/api/v1/employees", employee_routes_default);
