@@ -9,16 +9,45 @@ const { MongoClient } = mongoose.mongo;
 const client = new MongoClient(process.env.MONGO_URI as string);
 const db = client.db();
 
+const authBaseURL = (
+  process.env.BACKEND_URL ||
+  process.env.BETTER_AUTH_URL ||
+  "http://localhost:5000"
+)
+  .trim()
+  .replace(/\/+$/, "");
+
+let authUrl: URL | null = null;
+try {
+  authUrl = new URL(authBaseURL);
+} catch {
+  authUrl = null;
+}
+
+const isHttps = authUrl?.protocol === "https:";
+const authHostname = authUrl?.hostname.toLowerCase() || "";
+const isLocalHost =
+  authHostname === "localhost" ||
+  authHostname === "127.0.0.1" ||
+  authHostname === "::1" ||
+  authHostname === "[::1]";
+const cookieDomain = process.env.COOKIE_DOMAIN?.trim() || ".trivllo.com";
+const normalizedCookieDomain = cookieDomain.replace(/^\./, "").toLowerCase();
+const hostnameMatchesCookieDomain =
+  Boolean(authHostname) &&
+  Boolean(normalizedCookieDomain) &&
+  (authHostname === normalizedCookieDomain ||
+    authHostname.endsWith(`.${normalizedCookieDomain}`));
+const enableCrossSubDomainCookies =
+  isHttps && !isLocalHost && hostnameMatchesCookieDomain;
+
 export const auth = betterAuth({
   plugins: [bearer()],
   database: mongodbAdapter(db, { client }),
 
   secret: process.env.BETTER_AUTH_SECRET,
 
-  baseURL:
-    process.env.BACKEND_URL ||
-    process.env.BETTER_AUTH_URL ||
-    "http://localhost:5000",
+  baseURL: authBaseURL,
   basePath: "/api/auth",
 
   trustedOrigins: [
@@ -254,12 +283,12 @@ export const auth = betterAuth({
 
   advanced: {
     crossSubDomainCookies: {
-      enabled: process.env.NODE_ENV === "production",
-      domain: process.env.COOKIE_DOMAIN || ".trivllo.com",
+      enabled: enableCrossSubDomainCookies,
+      ...(enableCrossSubDomainCookies ? { domain: cookieDomain } : {}),
     },
     defaultCookieAttributes: {
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      secure: process.env.NODE_ENV === "production",
+      sameSite: isHttps ? "none" : "lax",
+      secure: isHttps,
     },
   },
 });
