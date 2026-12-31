@@ -1977,11 +1977,25 @@ import bcrypt from "bcryptjs";
 var { MongoClient } = mongoose8.mongo;
 var client = new MongoClient(process.env.MONGO_URI);
 var db = client.db();
+var authBaseURL = (process.env.BACKEND_URL || process.env.BETTER_AUTH_URL || "http://localhost:5000").trim().replace(/\/+$/, "");
+var authUrl = null;
+try {
+  authUrl = new URL(authBaseURL);
+} catch {
+  authUrl = null;
+}
+var isHttps = authUrl?.protocol === "https:";
+var authHostname = authUrl?.hostname.toLowerCase() || "";
+var isLocalHost = authHostname === "localhost" || authHostname === "127.0.0.1" || authHostname === "::1" || authHostname === "[::1]";
+var cookieDomain = process.env.COOKIE_DOMAIN?.trim() || ".trivllo.com";
+var normalizedCookieDomain = cookieDomain.replace(/^\./, "").toLowerCase();
+var hostnameMatchesCookieDomain = Boolean(authHostname) && Boolean(normalizedCookieDomain) && (authHostname === normalizedCookieDomain || authHostname.endsWith(`.${normalizedCookieDomain}`));
+var enableCrossSubDomainCookies = isHttps && !isLocalHost && hostnameMatchesCookieDomain;
 var auth = betterAuth({
   plugins: [bearer()],
   database: mongodbAdapter(db, { client }),
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BACKEND_URL || process.env.BETTER_AUTH_URL || "http://localhost:5000",
+  baseURL: authBaseURL,
   basePath: "/api/auth",
   trustedOrigins: [
     process.env.FRONTEND_URL || "http://localhost:3000",
@@ -2179,12 +2193,12 @@ var auth = betterAuth({
   },
   advanced: {
     crossSubDomainCookies: {
-      enabled: process.env.NODE_ENV === "production",
-      domain: process.env.COOKIE_DOMAIN || ".trivllo.com"
+      enabled: enableCrossSubDomainCookies,
+      ...enableCrossSubDomainCookies ? { domain: cookieDomain } : {}
     },
     defaultCookieAttributes: {
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      secure: process.env.NODE_ENV === "production"
+      sameSite: isHttps ? "none" : "lax",
+      secure: isHttps
     }
   }
 });
